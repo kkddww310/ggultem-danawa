@@ -23,6 +23,7 @@ from ui.common import (
     score_product_search,
 )
 from ui.detail import render_product_detail
+from ui.scoring import is_positively_recommended
 
 st.set_page_config(page_title="에디션 픽 EDITION PICK · 검증된 리뷰 큐레이션", page_icon="✦", layout="wide")
 
@@ -261,7 +262,7 @@ div[data-testid="stTextInput"] input {
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  margin: 14px 2px 9px;
+  margin: 16px 2px 9px;
 }
 .curated-sec-title {
   font-size: 17px;
@@ -276,12 +277,12 @@ div[data-testid="stTextInput"] input {
   color: #8B95A1;
 }
 
-/* 5열 TOP 5 그리드 & 4열 중복 검증템 그리드 */
-.top5-grid {
+/* 5열 × 2줄 TOP 10 그리드 & 4열 그리드 */
+.top5-grid, .top10-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 .grid-4 {
   display: grid;
@@ -500,14 +501,14 @@ div[data-testid="stTextInput"] input {
 }
 
 @media (max-width: 1024px) {
-  .top5-grid, .grid-4 {
+  .top5-grid, .top10-grid, .grid-4 {
     display: flex;
     overflow-x: auto;
     gap: 12px;
     padding-bottom: 8px;
     scroll-snap-type: x mandatory;
   }
-  .top5-grid .rail-card, .grid-4 .rail-card {
+  .top5-grid .rail-card, .top10-grid .rail-card, .grid-4 .rail-card {
     flex: 0 0 245px;
     width: 245px;
     scroll-snap-align: start;
@@ -689,8 +690,8 @@ def has_trusted_creator(product):
 def get_effective_rank_score(product):
     base_score = float(product.get("_quality_score") or 0)
     ad_cnt = int((product.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0))
-    if ad_cnt == 0 and has_trusted_creator(product):
-        return base_score + 18.0
+    if ad_cnt == 0 and has_trusted_creator(product) and is_positively_recommended(product):
+        return base_score + 8.0
     return base_score
 
 
@@ -845,7 +846,7 @@ def arrange_diverse_visuals(items, window=6):
     return result
 
 
-def pick_diverse_top_items(candidates, limit=5):
+def pick_diverse_top_items(candidates, limit=10):
     selected = []
     selected_pids = set()
     used_vids = set()
@@ -944,7 +945,7 @@ def render_product_card(product, nav_state, used_video_ids=None):
     st.markdown(f'<article class="product-card">{inner}</article>', unsafe_allow_html=True)
 
 
-def render_curated_section(title, subtitle, items, nav_state, show_rank=False, grid_cls="top5-grid"):
+def render_curated_section(title, subtitle, items, nav_state, show_rank=False, grid_cls="top10-grid"):
     if not items:
         return
     st.markdown(
@@ -1059,6 +1060,7 @@ def render_home():
         scored_items.sort(
             key=lambda item: (
                 item[0] if clean_kw else 0,
+                1 if is_positively_recommended(item[1]) else 0,
                 int((item[1].get("_summary") or {}).get("purchase_counts", {}).get("직접 구매", 0)),
                 -int((item[1].get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)),
                 get_effective_rank_score(item[1]),
@@ -1097,32 +1099,66 @@ def render_home():
 
     top_self_buy = []
     multi_verified = []
-    cat_top5 = []
+    cat_top10 = []
 
     if is_default_landing:
-        self_buy_pool = [
-            p for p in products
-            if p.get("_has_self_buy") and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
-        ]
-        if len(self_buy_pool) < 5:
-            self_buy_pool = [p for p in products if p.get("_has_self_buy")]
-        top_self_buy = pick_diverse_top_items(self_buy_pool, limit=5)
+        self_buy_pool = sorted(
+            [
+                p for p in products
+                if p.get("_has_self_buy")
+                and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                and is_positively_recommended(p)
+            ],
+            key=lambda p: (get_effective_rank_score(p), int(p.get("_channel_count") or 0)),
+            reverse=True,
+        )
+        if len(self_buy_pool) < 10:
+            extra_self = sorted(
+                [
+                    p for p in products
+                    if p.get("_has_self_buy") and p not in self_buy_pool
+                ],
+                key=lambda p: (1 if is_positively_recommended(p) else 0, get_effective_rank_score(p)),
+                reverse=True,
+            )
+            self_buy_pool.extend(extra_self)
+        top_self_buy = pick_diverse_top_items(self_buy_pool, limit=10)
         top_ids = {str(p.get("product_id")) for p in top_self_buy}
 
-        multi_verified_pool = [
-            p for p in products
-            if str(p.get("product_id")) not in top_ids
-            and int(p.get("_channel_count") or 0) >= 2
-            and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
-        ]
-        multi_verified = pick_diverse_top_items(multi_verified_pool, limit=4)
+        multi_verified_pool = sorted(
+            [
+                p for p in products
+                if str(p.get("product_id")) not in top_ids
+                and int(p.get("_channel_count") or 0) >= 2
+                and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                and is_positively_recommended(p)
+            ],
+            key=lambda p: (int(p.get("_channel_count") or 0), get_effective_rank_score(p)),
+            reverse=True,
+        )
+        if len(multi_verified_pool) < 10:
+            extra_multi = sorted(
+                [
+                    p for p in products
+                    if str(p.get("product_id")) not in top_ids
+                    and int(p.get("_channel_count") or 0) >= 2
+                    and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                    and p not in multi_verified_pool
+                ],
+                key=lambda p: (1 if is_positively_recommended(p) else 0, get_effective_rank_score(p)),
+                reverse=True,
+            )
+            multi_verified_pool.extend(extra_multi)
+        multi_verified = pick_diverse_top_items(multi_verified_pool, limit=10)
+        top_ids.update(str(p.get("product_id")) for p in multi_verified)
 
     elif is_filtered_landing:
         cat_candidates = [item[1] for item in scored_items]
-        if len(cat_candidates) >= 6:
+        if len(cat_candidates) >= 12:
             prioritized_cat = sorted(
                 cat_candidates,
                 key=lambda p: (
+                    1 if is_positively_recommended(p) else 0,
                     1 if (p.get("_has_self_buy") and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0) else 0,
                     1 if (has_trusted_creator(p) and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0) else 0,
                     1 if int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0 else 0,
@@ -1131,8 +1167,8 @@ def render_home():
                 ),
                 reverse=True,
             )
-            cat_top5 = pick_diverse_top_items(prioritized_cat, limit=5)
-            top_ids = {str(p.get("product_id")) for p in cat_top5}
+            cat_top10 = pick_diverse_top_items(prioritized_cat, limit=10)
+            top_ids = {str(p.get("product_id")) for p in cat_top10}
 
     raw_shown = [
         item[1] for item in scored_items
@@ -1150,12 +1186,12 @@ def render_home():
 
     if is_default_landing:
         render_curated_section(
-            "🔥 실시간 내돈내산 TOP 5",
-            "광고 없이 서로 다른 유튜버가 직접 구매해 극찬한 1~5위",
+            "🔥 실시간 내돈내산 TOP 10",
+            "광고 없이 서로 다른 유튜버가 직접 구매해 추천한 1~10위",
             top_self_buy,
             nav_state=nav_state,
             show_rank=True,
-            grid_cls="top5-grid",
+            grid_cls="top10-grid",
         )
         if len(multi_verified) >= 4:
             render_curated_section(
@@ -1164,25 +1200,25 @@ def render_home():
                 multi_verified,
                 nav_state=nav_state,
                 show_rank=False,
-                grid_cls="grid-4",
+                grid_cls="top10-grid",
             )
-    elif is_filtered_landing and cat_top5:
+    elif is_filtered_landing and cat_top10:
         if current_chip == "전체" and only_self:
-            cat_title = "🔥 실시간 내돈내산 베스트 TOP 5"
-            cat_sub = "유튜버가 직접 사서 써보고 극찬한 핵심 1~5위"
+            cat_title = "🔥 실시간 내돈내산 베스트 TOP 10"
+            cat_sub = "유튜버가 직접 사서 써보고 추천한 핵심 1~10위"
         elif only_self:
-            cat_title = f"🔥 {current_chip} 내돈내산 베스트 TOP 5"
-            cat_sub = f"{current_chip} 분야에서 직접 구매해 극찬한 1~5위"
+            cat_title = f"🔥 {current_chip} 내돈내산 베스트 TOP 10"
+            cat_sub = f"{current_chip} 분야에서 직접 구매해 추천한 1~10위"
         else:
-            cat_title = f"🏆 {current_chip} 실시간 베스트 TOP 5"
-            cat_sub = f"{current_chip} 분야에서 실사용 검증 점수가 가장 높은 1~5위"
+            cat_title = f"🏆 {current_chip} 실시간 베스트 TOP 10"
+            cat_sub = f"{current_chip} 분야에서 실사용 검증 점수가 가장 높은 1~10위"
         render_curated_section(
             cat_title,
             cat_sub,
-            cat_top5,
+            cat_top10,
             nav_state=nav_state,
             show_rank=True,
-            grid_cls="top5-grid",
+            grid_cls="top10-grid",
         )
 
     scope_label = (
@@ -1192,7 +1228,7 @@ def render_home():
     )
     if is_default_landing:
         grid_title = "더 많은 검증 아이템"
-    elif is_filtered_landing and cat_top5:
+    elif is_filtered_landing and cat_top10:
         grid_title = f"더 많은 {scope_label} 아이템"
     else:
         grid_title = f"{scope_label} 추천 아이템"
