@@ -23,7 +23,6 @@ from ui.common import (
     score_product_search,
 )
 from ui.detail import render_product_detail
-from ui.scoring import is_positively_recommended
 
 st.set_page_config(page_title="에디션 픽 EDITION PICK · 검증된 리뷰 큐레이션", page_icon="✦", layout="wide")
 
@@ -53,6 +52,21 @@ FOOD_BEVERAGE_KEYWORDS = (
     "라떼", "에이드", "녹차", "홍차", "콤부차", "보리차", "허브티", "아이스티",
     "간식", "과자", "쿠키", "젤리", "초콜릿", "디저트", "라면", "소스", "밀키트",
     "식품", "단백질", "프로틴", "쉐이크", "유산균", "비타민", "오메가3", "영양제",
+)
+
+NEGATIVE_REVIEW_PATTERNS = (
+    "안 팔", "팔리지 않", "인기가 없", "후회", "비추천", "비추",
+    "사지 마", "사지마", "구매 비추", "구매하지 마", "추천하지 않", "추천 안",
+    "비싸기만", "돈 아깝", "아깝다", "실망", "최악", "결함", "불량",
+    "환불", "반품", "중고로 팔", "방출", "처분", "글쎄", "애매",
+    "별로", "단점이 크", "아쉬움이 크", "비추천템",
+)
+
+POSITIVE_RECOMMEND_PATTERNS = (
+    "강추", "인생템", "추천템", "필수템", "잘 샀", "잘산",
+    "재구매", "정착", "만족", "극찬", "최고", "갓성비",
+    "혜자", "꿀템", "대만족", "완벽", "압도적", "독보적",
+    "추천합니다", "추천해요", "추천드려요", "꼭 사", "무조건",
 )
 
 HOLLOW_QUOTE_RE = re.compile(
@@ -687,12 +701,58 @@ def has_trusted_creator(product):
     return False
 
 
+def evaluate_review_sentiment(product):
+    recs = product.get("recommendations") or []
+    summary = product.get("_summary") or {}
+    pros_cnt = len(summary.get("all_pros") or [])
+    cons_cnt = len(summary.get("all_cons") or [])
+
+    neg_review_cnt = 0
+    neg_keyword_hits = 0
+    pos_keyword_hits = 0
+
+    for r in recs:
+        ev = clean_evidence_text(r.get("evidence"))
+        reason = str(r.get("reason") or "").strip()
+        joined = f"{ev} {reason}"
+        neg_matches = sum(1 for pat in NEGATIVE_REVIEW_PATTERNS if pat in joined)
+        if neg_matches > 0:
+            neg_review_cnt += 1
+            neg_keyword_hits += neg_matches
+        pos_matches = sum(1 for pat in POSITIVE_RECOMMEND_PATTERNS if pat in joined)
+        pos_keyword_hits += pos_matches
+
+    for p_text, _ in (summary.get("all_pros") or []):
+        if any(pat in str(p_text) for pat in POSITIVE_RECOMMEND_PATTERNS):
+            pos_keyword_hits += 1
+
+    sentiment_delta = 0
+    if neg_review_cnt > 0:
+        sentiment_delta -= (neg_review_cnt * 45) + (neg_keyword_hits * 15)
+    if cons_cnt > pros_cnt:
+        sentiment_delta -= (cons_cnt - pros_cnt) * 18
+    if pros_cnt == 0 and cons_cnt >= 1:
+        sentiment_delta -= 40
+
+    sentiment_delta += min(pos_keyword_hits * 8, 28)
+    if pros_cnt >= 3 and pros_cnt > cons_cnt and neg_review_cnt == 0:
+        sentiment_delta += 12
+
+    is_positive_ok = (neg_review_cnt == 0) and (pros_cnt >= cons_cnt) and (pros_cnt >= 1 or pos_keyword_hits >= 1)
+    return sentiment_delta, is_positive_ok
+
+
+def is_positively_recommended(product):
+    _, is_positive_ok = evaluate_review_sentiment(product)
+    return is_positive_ok
+
+
 def get_effective_rank_score(product):
     base_score = float(product.get("_quality_score") or 0)
+    sentiment_delta, is_pos = evaluate_review_sentiment(product)
     ad_cnt = int((product.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0))
-    if ad_cnt == 0 and has_trusted_creator(product) and is_positively_recommended(product):
-        return base_score + 8.0
-    return base_score
+    bonus = 8.0 if (ad_cnt == 0 and has_trusted_creator(product) and is_pos) else 0.0
+    return base_score + sentiment_delta + bonus
 
 
 def build_detail_href(pid, chip="전체", only_self=False, kw="", sort_mode="추천순", page=1):
