@@ -52,22 +52,22 @@ html,body,.stApp{background:var(--canvas);color:var(--ink);overflow-x:hidden!imp
 .hero-banner{
   background:linear-gradient(120deg,#0F172A 0%,#172554 58%,#1E3A8A 100%);
   border:1px solid rgba(148,163,184,.18);
-  border-radius:22px;
-  padding:30px 32px;
-  margin-bottom:22px;
-  box-shadow:0 18px 42px rgba(15,23,42,.16);
+  border-radius:16px;
+  padding:15px 22px;
+  margin-bottom:15px;
+  box-shadow:0 10px 24px rgba(15,23,42,.1);
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:20px;
 }
 .hero-kicker{font-size:13px;font-weight:750;color:#BFDBFE;letter-spacing:.01em;margin-bottom:8px}
-.hero-headline{font-size:30px;font-weight:850;letter-spacing:-.035em;color:#FFFFFF;line-height:1.2}
-.hero-headline b{display:block;color:#FFFFFF;font-size:40px;font-weight:900;margin-top:3px}
-.hero-description{font-size:14px;color:#CBD5E1;margin-top:8px;line-height:1.55}
-.hero-stats{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
-.stat-pill{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:11px 15px;border-radius:13px;font-size:12px;font-weight:650;color:#CBD5E1;white-space:nowrap}
-.stat-pill strong{color:#FFFFFF;font-size:20px;font-weight:850;line-height:1}
+.hero-headline{font-size:22px;font-weight:850;letter-spacing:-.035em;color:#FFFFFF;line-height:1.2}
+.hero-headline b{display:block;color:#FFFFFF;font-size:28px;font-weight:900;margin-top:3px}
+.hero-description{font-size:12px;color:#CBD5E1;margin-top:4px;line-height:1.4}
+.hero-stats{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:0}
+.stat-pill{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:8px 11px;border-radius:10px;font-size:11px;font-weight:650;color:#CBD5E1;white-space:nowrap}
+.stat-pill strong{color:#FFFFFF;font-size:17px;font-weight:850;line-height:1}
 .live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#1F9D63}
 
 /* 검색(3) : 카테고리(1) 단일 행 필터 바 */
@@ -783,9 +783,12 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 @media(max-width:640px){
   .block-container{padding:.75rem .75rem 3rem!important;width:100%!important;max-width:100%!important}
   .top-nav{margin-bottom:9px}.top-sub{display:none!important}
-  .hero-banner{padding:15px 14px;margin-bottom:10px}.hero-headline{font-size:17.5px}
-  .hero-stats{flex-wrap:nowrap!important;gap:4px!important;margin-top:9px!important;overflow-x:auto!important}
-  .stat-pill{padding:4px 8px!important;font-size:11px!important;gap:4px!important;letter-spacing:-.02em!important;flex-shrink:0!important}
+  .hero-banner{padding:12px 14px;margin-bottom:10px}.hero-headline{font-size:17.5px}
+  .hero-headline b{font-size:23px}
+  .hero-description{font-size:11px;margin-top:3px}
+  .hero-stats{flex-wrap:nowrap!important;gap:4px!important;margin-top:0!important;overflow-x:auto!important}
+  .stat-pill{padding:5px 8px!important;font-size:10px!important;gap:3px!important;letter-spacing:-.02em!important;flex-shrink:0!important}
+  .stat-pill strong{font-size:14px!important}
   .st-key-filter_bar [data-testid="stHorizontalBlock"]{
     display:grid!important;
     grid-template-columns:3fr 1fr!important;

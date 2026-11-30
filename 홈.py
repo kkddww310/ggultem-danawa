@@ -5,6 +5,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from ui.admin import render_dashboard, render_manage, render_review
+from ui.carousel import render_editorial_carousel
 from ui.common import (
     SUPABASE_KEY,
     SUPABASE_URL,
@@ -88,18 +89,13 @@ st.markdown(
   padding: 8px 2px 10px !important;
   margin-bottom: 2px !important;
 }
-.review-video-btn.is-disabled {
-  border-color: #CBD5E1;
-  background: #E2E8F0;
-  color: #64748B !important;
-}
 .hero-banner {
   background: linear-gradient(120deg, #0F172A 0%, #172554 58%, #1E3A8A 100%) !important;
   border: 1px solid rgba(148, 163, 184, 0.18) !important;
-  border-radius: 22px !important;
-  padding: 30px 32px !important;
-  margin-bottom: 22px !important;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
+  border-radius: 16px !important;
+  padding: 15px 22px !important;
+  margin-bottom: 15px !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1) !important;
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
@@ -124,7 +120,7 @@ st.markdown(
   margin: 0 !important;
 }
 .hero-headline {
-  font-size: 30px !important;
+  font-size: 22px !important;
   font-weight: 850 !important;
   color: #FFFFFF !important;
   letter-spacing: -0.025em !important;
@@ -134,7 +130,7 @@ st.markdown(
 .hero-headline b {
   display: block !important;
   color: #FFFFFF !important;
-  font-size: 40px !important;
+  font-size: 28px !important;
 }
 .hero-stats {
   display: flex !important;
@@ -147,8 +143,8 @@ st.markdown(
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
   color: #CBD5E1 !important;
   font-size: 12px !important;
-  padding: 11px 15px !important;
-  border-radius: 13px !important;
+  padding: 8px 11px !important;
+  border-radius: 10px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
@@ -156,14 +152,14 @@ st.markdown(
 }
 .hero-banner .stat-pill strong {
   color: #FFFFFF !important;
-  font-size: 20px !important;
+  font-size: 17px !important;
   line-height: 1 !important;
 }
 .hero-description {
-  margin-top: 8px !important;
+  margin-top: 4px !important;
   color: #CBD5E1 !important;
-  font-size: 14px !important;
-  line-height: 1.55 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
 }
 .live-dot {
   display: inline-block !important;
@@ -577,65 +573,133 @@ div[data-testid="stTextInput"] input {
   white-space: nowrap;
   flex-shrink: 0;
 }
-.review-video-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 38px;
-  margin-top: 12px;
-  border: 1px solid #2563EB;
-  border-radius: 10px;
-  background: #2563EB;
-  color: #FFFFFF !important;
-  font-size: 12.5px;
-  font-weight: 800;
-  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
-}
-.review-video-btn:hover {
-  background: #1D4ED8;
-  box-shadow: 0 5px 14px rgba(37, 99, 235, .24);
-  transform: translateY(-1px);
-}
-
-/* 하단 4열 전체 그리드 카드 */
+/* 에디토리얼 상품 카드 */
 .st-key-product_grid .product-card {
-  background: #FFFFFF !important;
-  border: 1px solid #E6E9EF !important;
-  border-radius: 15px !important;
-  padding: 10px 10px 12px !important;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03) !important;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
-  display: flex !important;
-  flex-direction: column !important;
   height: 100% !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 .st-key-product_grid .product-card:hover {
-  transform: translateY(-3px) !important;
-  border-color: #C7D2E0 !important;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
+  transform: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.st-key-product_grid .editorial-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 340px;
+  padding: 10px 10px 15px;
+  overflow: hidden;
+  border: 1px solid #E9EAEC;
+  border-radius: 5px;
+  background: #FFFFFF;
+  color: #191F28 !important;
+  text-decoration: none !important;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.st-key-product_grid .editorial-card:hover {
+  transform: translateY(-3px);
+  border-color: #D4D7DB;
+  box-shadow: 0 12px 26px rgba(25, 31, 40, .09);
+}
+.st-key-product_grid .editorial-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #F2F3F4;
+}
+.st-key-product_grid .editorial-thumb img,
+.st-key-product_grid .editorial-thumb .video-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.st-key-product_grid .editorial-thumb .video-thumbnail-wrap {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.st-key-product_grid .editorial-thumb .product-placeholder {
+  width: 100%;
+  height: 100%;
+}
+.st-key-product_grid .editorial-badge {
+  position: absolute;
+  z-index: 2;
+  top: 9px;
+  left: 9px;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: rgba(25, 31, 40, .9);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+}
+.st-key-product_grid .editorial-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 13px 3px 0;
+}
+.st-key-product_grid .editorial-meta {
+  margin: 0 0 7px;
+  color: #8B95A1;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-key-product_grid .editorial-name {
+  display: -webkit-box;
+  min-height: 44px;
+  margin: 0;
+  color: #191F28;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -.035em;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+.st-key-product_grid .editorial-detail {
+  margin: 9px 0 0;
+  color: #707780;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 640px) {
   .hero-banner {
-    align-items: flex-start !important;
-    padding: 20px 18px !important;
-    flex-direction: column !important;
+    padding: 12px 14px !important;
+    gap: 10px !important;
   }
   .hero-headline {
-    font-size: 23px !important;
+    font-size: 19px !important;
   }
   .hero-headline b {
-    font-size: 32px !important;
+    font-size: 25px !important;
   }
   .hero-stats {
     width: 100% !important;
   }
   .hero-banner .stat-pill {
-    flex: 1 1 auto !important;
-  }
-  .top5-grid .rail-card, .top10-grid .rail-card {
-    flex-basis: 275px;
+    flex: 1 1 0 !important;
+    padding: 7px 8px !important;
   }
   .store-title {
     min-height: 0;
@@ -909,21 +973,6 @@ def is_authentic_quote(text):
     return True
 
 
-def get_trust_inline_pill(summary):
-    counts = summary.get("purchase_counts") or {}
-    buy_cnt = int(counts.get("직접 구매", 0))
-    ad_cnt = int(counts.get("유료 광고", 0))
-    prov_cnt = int(counts.get("제품 제공", 0))
-
-    if buy_cnt >= 1:
-        return f'<span class="trust-pill trust-pill-self">내돈내산 {buy_cnt}</span>'
-    if ad_cnt == 0 and prov_cnt >= 1:
-        return f'<span class="trust-pill trust-pill-prov">제품제공 {prov_cnt}</span>'
-    if ad_cnt == 0:
-        return '<span class="trust-pill trust-pill-clean">광고 0%</span>'
-    return ""
-
-
 def get_primary_video_id(product):
     rep = get_representative_rec(product)
     return str((rep or {}).get("video_id") or "")
@@ -1001,7 +1050,7 @@ def pick_diverse_top_items(candidates, limit=10):
     return selected
 
 
-def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=None):
+def build_store_card_inner_html(product, nav_state, used_video_ids=None, badge_text=""):
     recs = product["recommendations"]
     raw_pid = str(product.get("product_id") or "").strip()
     detail_href = safe(
@@ -1022,91 +1071,61 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=No
     rep_channel = ((representative or {}).get("channel") or {}).get("channel_name") or (
         ((recs[0].get("channel") or {}).get("channel_name") if recs else "") or "유튜버 추천"
     )
-    source_label = f"{rep_channel} 외 {channel_count - 1}명" if channel_count > 1 else rep_channel
-
     summary = product.get("_summary") or recommendation_summary(recs)
-    trust_pill_html = get_trust_inline_pill(summary)
-    rank_html = ""
-    if rank is not None:
-        top_cls = " top1" if rank == 1 else ""
-        rank_html = f'<span class="rank-flag{top_cls}">TOP {rank}</span>'
-
-    video_id = safe((representative or {}).get("video_id") or "")
-    video_href = f"https://www.youtube.com/watch?v={video_id}" if video_id else ""
-    visual_html = build_product_visual_html(
-        product,
-        representative=representative,
-        detail_href=detail_href,
-        is_detail=False,
-    )
-    purchase_counts = summary.get("purchase_counts") or {}
-    ad_count = int(purchase_counts.get("유료 광고", 0))
-    ad_badge = (
-        '<span class="visual-badge clean">광고 0%</span>'
-        if ad_count == 0 else
-        f'<span class="visual-badge">유료광고 {ad_count}</span>'
-    )
-    duplicate_badge = (
-        f'<span class="visual-badge duplicate">중복추천 {channel_count}</span>'
-        if channel_count > 1 else ""
-    )
-    visual_badges = (
-        '<div class="visual-badges">'
-        f'{ad_badge}'
-        f'{duplicate_badge}'
-        '</div>'
-    )
     reason_candidates = (summary.get("reasons") or []) + (summary.get("pros") or [])
     short_reason = next(
         (str(text).strip() for text in reason_candidates if is_authentic_quote(text)),
         "",
     )
     disp_cat = map_display_category(product)
-
+    meta = product.get("brand") or disp_cat
+    detail_text = short_reason or rep_channel
+    badge_html = f'<span class="editorial-badge">{safe(badge_text)}</span>' if badge_text else ""
+    visual_html = build_product_visual_html(
+        product,
+        representative=representative,
+        is_detail=False,
+        show_video_badge=False,
+    )
     return (
-        f'<div class="thumb-stage">{rank_html}{visual_badges}{visual_html}</div>'
-        f'<a class="store-card-link" href="{detail_href}" target="_self" aria-label="{safe(product.get("canonical_name"))} 상세 비교 보기">'
-        '<div class="store-meta-row">'
-        f'<span class="store-category-tag">{safe(disp_cat)}</span>'
-        f'{trust_pill_html}'
-        '</div>'
-        f'<div class="store-title">{safe(product.get("canonical_name"))}</div>'
-        f'<div class="store-channel">{safe(source_label)}</div>'
-        f'<div class="card-reason">{safe(short_reason or "영상 리뷰를 확인해 보세요.")}</div>'
-        '<div class="store-foot">'
-        f'<span class="store-brand-line">{safe(product.get("brand"))}</span>'
-        f'<span class="store-cta">{len(recs)}개 근거 리뷰 ›</span>'
+        f'<a class="editorial-card" href="{detail_href}" target="_top" '
+        f'aria-label="{safe(product.get("canonical_name"))} 상세 보기">'
+        f'<div class="editorial-thumb">{badge_html}{visual_html}</div>'
+        '<div class="editorial-copy">'
+        f'<p class="editorial-meta">{safe(meta)}</p>'
+        f'<h3 class="editorial-name">{safe(product.get("canonical_name"))}</h3>'
+        f'<p class="editorial-detail">{safe(detail_text)}</p>'
         '</div>'
         '</a>'
-        + (
-            f'<a class="review-video-btn" href="{video_href}" target="_blank" rel="noopener noreferrer">▶ 리뷰 영상 보기</a>'
-            if video_href else
-            '<span class="review-video-btn is-disabled">리뷰 영상 정보 없음</span>'
-        )
     )
 
 
 def render_product_card(product, nav_state, used_video_ids=None):
-    inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_video_ids, rank=None)
-    st.markdown(f'<article class="product-card">{inner}</article>', unsafe_allow_html=True)
+    inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_video_ids)
+    st.markdown(f'<div class="product-card">{inner}</div>', unsafe_allow_html=True)
 
 
-def render_curated_section(title, subtitle, items, nav_state, show_rank=False, grid_cls="top10-grid"):
-    if not items:
-        return
-    st.markdown(
-        '<div class="curated-sec-head">'
-        f'<div class="curated-sec-title">{safe(title)}</div>'
-        f'<div class="curated-sec-sub">{safe(subtitle)}</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+def render_curated_section(title, subtitle, items, nav_state, badge_mode):
     used_vids = set()
     cards_html = []
     for idx, product in enumerate(items, start=1):
-        inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_vids, rank=idx if show_rank else None)
-        cards_html.append(f'<article class="rail-card">{inner}</article>')
-    st.markdown(f'<div class="{grid_cls}">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+        if badge_mode == "rank":
+            badge_text = f"{idx:02d}"
+        elif badge_mode == "duplicate":
+            badge_text = f'{int(product.get("_channel_count") or 0)}명 추천'
+        else:
+            badge_text = "광고 0%"
+        cards_html.append(
+            '<article class="slide">'
+            + build_store_card_inner_html(
+                product,
+                nav_state=nav_state,
+                used_video_ids=used_vids,
+                badge_text=badge_text,
+            )
+            + '</article>'
+        )
+    render_editorial_carousel(title, subtitle, "".join(cards_html))
 
 
 def render_home():
@@ -1298,6 +1317,19 @@ def render_home():
             multi_verified_pool.extend(extra_multi)
         multi_verified = pick_diverse_top_items(multi_verified_pool, limit=10)
         top_ids.update(str(p.get("product_id")) for p in multi_verified)
+        clean_recommendations_pool = sorted(
+            [
+                p for p in products
+                if str(p.get("product_id")) not in top_ids
+                and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                and int(p.get("_channel_count") or 0) < 2
+                and is_positively_recommended(p)
+            ],
+            key=lambda p: (get_effective_rank_score(p), int(p.get("_channel_count") or 0)),
+            reverse=True,
+        )
+        clean_recommendations = clean_recommendations_pool[:10]
+        top_ids.update(str(p.get("product_id")) for p in clean_recommendations)
 
     elif is_filtered_landing:
         cat_candidates = [item[1] for item in scored_items]
@@ -1333,22 +1365,26 @@ def render_home():
 
     if is_default_landing:
         render_curated_section(
-            "🔥 실시간 내돈내산 TOP 10",
-            "광고 없이 서로 다른 유튜버가 직접 구매해 추천한 1~10위",
+            "실시간 내돈내산 TOP 10",
+            "직접 구매해 추천한 상품을 검증 점수순으로 모았어요",
             top_self_buy,
             nav_state=nav_state,
-            show_rank=True,
-            grid_cls="top10-grid",
+            badge_mode="rank",
         )
-        if len(multi_verified) >= 4:
-            render_curated_section(
-                "✨ 광고 0% · 2명 이상 중복 검증템",
-                "서로 다른 채널이 동시에 인정한 실패 없는 선택",
-                multi_verified,
-                nav_state=nav_state,
-                show_rank=False,
-                grid_cls="top10-grid",
-            )
+        render_curated_section(
+            "광고 0% 순수 추천템",
+            "유료 광고 표시 없이 실제 사용 경험을 바탕으로 추천된 아이템",
+            clean_recommendations,
+            nav_state=nav_state,
+            badge_mode="clean",
+        )
+        render_curated_section(
+            "유튜버 중복 추천템",
+            "서로 다른 채널에서 반복 선택된 상품",
+            multi_verified,
+            nav_state=nav_state,
+            badge_mode="duplicate",
+        )
     elif is_filtered_landing and cat_top10:
         if current_chip == "전체" and only_self:
             cat_title = "🔥 실시간 내돈내산 베스트 TOP 10"
@@ -1364,8 +1400,7 @@ def render_home():
             cat_sub,
             cat_top10,
             nav_state=nav_state,
-            show_rank=True,
-            grid_cls="top10-grid",
+            badge_mode="rank",
         )
 
     scope_label = (

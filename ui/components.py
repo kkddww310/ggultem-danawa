@@ -9,7 +9,7 @@ from ui.scoring import (
 )
 
 
-def build_product_visual_html(product, representative=None, detail_href="", is_detail=False):
+def build_product_visual_html(product, representative=None, detail_href="", is_detail=False, show_video_badge=True):
     """썸네일 HTML 생성 (detail_href가 있으면 썸네일 클릭 시 상세페이지 이동, 영상 배지는 유튜브 이동)."""
     if representative is None:
         representative = get_representative_rec(product)
@@ -17,7 +17,7 @@ def build_product_visual_html(product, representative=None, detail_href="", is_d
     video_href = f"https://youtu.be/{video_id}" if video_id else ""
     badge_html = (
         f'<a class="thumb-video-badge" href="{video_href}" target="_blank" rel="noopener noreferrer" title="추천 유튜브 영상 바로 보기">▶ 영상 보기</a>'
-        if video_href else ""
+        if video_href and show_video_badge else ""
     )
     loading_attr = ' loading="eager"' if is_detail else ' loading="lazy" decoding="async"'
     title_safe = safe(product.get("canonical_name"))
