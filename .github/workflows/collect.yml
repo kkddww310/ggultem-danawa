@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       extract_limit:
-        description: "최대 상품 추출 영상 수 (첫 실행 테스트는 5)"
+        description: "최대 상품 추출 영상 수"
         required: false
-        default: 5
+        default: 25
         type: number
 
   schedule:

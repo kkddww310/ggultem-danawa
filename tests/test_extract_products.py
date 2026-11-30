@@ -89,9 +89,9 @@ class ExtractProductsTests(unittest.TestCase):
             {
                 "video_id": "video-3",
                 "channel_id": "channel-1",
-                "title": "내돈내산 제품 리뷰",
-                "description": "직접 구매한 제품입니다.",
-                "transcript": "실제 사용 후기입니다.",
+                "title": "제품 사용 후기",
+                "description": "이 제품을 사용해 보았습니다.",
+                "transcript": "실제 사용 후기를 소개합니다.",
             },
             {},
             {},
@@ -102,8 +102,33 @@ class ExtractProductsTests(unittest.TestCase):
         self.assertEqual(result, ("analyzed", 1))
         self.assertEqual(payload["video_id"], "video-3")
         self.assertEqual(payload["channel_id"], "channel-1")
-        self.assertEqual(payload["purchase_type"], "직접 구매")
+        self.assertEqual(payload["purchase_type"], "확인되지 않음")
         self.assertEqual(len(payload["pros"]), 2)
+
+    @patch.object(extract_products, "sb_patch")
+    @patch.object(extract_products, "fetch_youtube_comments", return_value="- 댓글에서 브랜드와 상품명이 확인됩니다.")
+    @patch.object(extract_products, "fetch_youtube_transcript", return_value="자막에 제품을 직접 사용한 평가가 있습니다.")
+    @patch.object(extract_products, "call_openrouter_extract", return_value={
+        "is_sponsored": False,
+        "products": [],
+    })
+    def test_short_description_enriches_model_input_with_transcript_and_comments(
+        self, call_model, _fetch_transcript, _fetch_comments, _patch_video
+    ):
+        extract_products.process_video(
+            {
+                "video_id": "video-4",
+                "title": "상품 후기",
+                "description": "짧은 설명",
+            },
+            {},
+            {},
+            {},
+        )
+
+        model_args = call_model.call_args.args
+        self.assertIn("자막에 제품을 직접 사용한 평가가 있습니다.", model_args[2])
+        self.assertIn("댓글에서 브랜드와 상품명이 확인됩니다.", model_args[3])
 
     @patch.object(extract_products, "fetch_target_videos", return_value=[])
     def test_limit_argument_is_passed_to_queue_fetch(self, fetch_videos):

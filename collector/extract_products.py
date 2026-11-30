@@ -1,4 +1,5 @@
 import argparse
+import html
 import json
 import os
 import re
@@ -230,21 +231,23 @@ def normalize_purchase_type(raw_type, context_text=""):
 
 def has_sponsorship_disclosure(*texts):
     text = re.sub(r"\s+", " ", " ".join(str(value or "") for value in texts).lower())
-    disclosure_phrases = (
-        "유료 광고",
-        "유료광고",
-        "광고 포함",
-        "광고포함",
-        "협찬",
-        "제품 제공",
-        "제품제공",
-        "제품을 제공받",
-        "브랜디드 콘텐츠",
-        "브랜디드컨텐츠",
-        "파트너스 활동",
-        "대가성",
+    text = re.sub(
+        r"(유료\s*광고|광고\s*(?:및|/|·)?\s*협찬|협찬|제품\s*제공)"
+        r"\s*(?:이|가|은|는)?\s*(?:없이|없(?:음|습니다|어요)|아닙니다|아니고|아니에요)",
+        "",
+        text,
     )
-    return any(phrase in text for phrase in disclosure_phrases)
+    disclosure_patterns = (
+        r"유료\s*광고",
+        r"광고\s*(?:포함|협찬)",
+        r"협찬",
+        r"제품\s*(?:을\s*)?제공",
+        r"제품.{0,8}(?:제공받|협찬|지원)",
+        r"브랜디드\s*콘텐츠",
+        r"대가성.{0,8}(?:광고|협찬|콘텐츠)",
+        r"파트너스\s*활동",
+    )
+    return any(re.search(pattern, text) for pattern in disclosure_patterns)
 
 
 def is_valid_brand(brand):
@@ -294,6 +297,7 @@ def fetch_youtube_description(video_id):
         snippet = items[0].get("snippet") or {}
         return str(snippet.get("description") or "").strip()
     except Exception:
+        print(f"[extract_products] YouTube 설명란 조회 실패: {video_id}")
         return ""
 
 
@@ -304,7 +308,42 @@ def fetch_youtube_transcript(video_id):
         transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=["ko", "en"])
         joined = " ".join(seg.get("text", "") for seg in transcript_list)
         return re.sub(r"\s+", " ", joined).strip()[:6500]
-    except Exception:
+    except Exception as exc:
+        print(f"[extract_products] 자막 조회 불가: {video_id} ({exc})")
+        return ""
+
+
+def fetch_youtube_comments(video_id, limit=8):
+    if not YOUTUBE_API_KEY or not video_id:
+        return ""
+    try:
+        resp = requests.get(
+            "https://www.googleapis.com/youtube/v3/commentThreads",
+            params={
+                "part": "snippet",
+                "videoId": video_id,
+                "key": YOUTUBE_API_KEY,
+                "maxResults": limit,
+                "order": "relevance",
+                "textFormat": "plainText",
+            },
+            timeout=15,
+        )
+        if not resp.ok:
+            print(f"[extract_products] 댓글 조회 불가: {video_id} (HTTP {resp.status_code})")
+            return ""
+        comments = []
+        for item in resp.json().get("items") or []:
+            thread = item.get("snippet") or {}
+            comment = thread.get("topLevelComment", {}).get("snippet", {})
+            text = html.unescape(str(comment.get("textOriginal") or comment.get("textDisplay") or ""))
+            text = re.sub(r"<[^>]*>", " ", text)
+            text = re.sub(r"\s+", " ", text).strip()
+            if text:
+                comments.append(text)
+        return "\n".join(f"- {comment}" for comment in comments)[:3500]
+    except requests.RequestException as exc:
+        print(f"[extract_products] 댓글 조회 실패: {video_id} ({exc})")
         return ""
 
 
@@ -320,7 +359,7 @@ def parse_json_response(text):
         raise
 
 
-def call_openrouter_extract(title, description, transcript):
+def call_openrouter_extract(title, description, transcript, comments=""):
     if not OPENROUTER_API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY 환경변수가 없습니다.")
 
@@ -336,13 +375,16 @@ def call_openrouter_extract(title, description, transcript):
 [영상 자막/내용]
 {transcript[:6000] if transcript else "(없음)"}
 
+[상위 댓글 참고 (고정 댓글 여부는 YouTube API에서 구분할 수 없음)]
+{comments[:3500] if comments else "(없음)"}
+
 [엄격 추출 규칙]
-1. 유튜버가 실제로 사용해 보고 구체적인 평가(장점, 단점, 추천 이유)를 남긴 상품만 추출하세요. (최대 6개)
-2. 단순 스쳐 지나가는 언급, 화면 배경 노출, 고정 댓글/설명란 단순 쇼핑몰 링크 나열만 있고 영상 내 실사용 평가가 없는 상품은 절대 추출하지 마세요.
-3. 브랜드명과 정확한 제품명/모델명이 식별되지 않는 일반명사(예: "수분크림", "흰 반팔티", "프라이팬", "보조배터리")는 절대 추출하지 마세요.
-4. 광고·협찬·제품 제공 영상이면 is_sponsored를 true로 하고 products를 빈 배열 []로 반환하세요.
-5. 직접 구매 여부가 명확하지 않으면 purchase_type은 "확인되지 않음"으로 표시하고, 직접 구매라고 추정하지 마세요.
-6. 리뷰·추천 영상이 아니거나 추출할 만한 고품질 상품이 없으면 products를 빈 배열 []로 반환하세요.
+1. 제목, 본문, 자막에서 구체적인 상품이 확인되면 실제 사용·추천 리뷰는 추출하세요. 특정 브랜드 식품, 주방용품, 가전, 뷰티 제품도 포함하며 최대 6개까지 반환하세요.
+2. 브랜드명과 상품의 핵심 제품명을 원문 표기대로 정확하게 추출하세요. 모델 번호가 없는 식품·소비재도 브랜드와 고유한 제품명이 분명하면 유효합니다. 일반명사만 확인되는 경우에만 제외하세요.
+3. 레시피 조리 과정이 중심인 순수 요리 영상, 특정 상품 없이 일상만 담은 브이로그는 제외하세요. 제품 소개·시식·사용 평가가 있는 영상은 요리/브이로그 형식이어도 추출 대상입니다.
+4. 스쳐 지나가는 언급이나 링크 나열만 있고 상품에 대한 평가가 없으면 제외하세요. 근거는 영상 내용과 설명란을 우선하고 댓글은 상품명 보조 확인에만 사용하세요.
+5. 본문에 명확한 유료 광고·협찬·제품 제공 표기가 있는 경우에만 is_sponsored를 true로 하고 products를 빈 배열 []로 반환하세요. "내돈내산" 문구가 없다는 이유만으로 광고라고 판단하지 마세요.
+6. purchase_type은 확인 가능한 표기에 따라 선택하세요. 직접 사용·추천 리뷰이고 광고·협찬 표기가 없지만 구매 방식이 명시되지 않았다면 "확인되지 않음"으로 두고 추출은 계속하세요.
 7. category는 반드시 아래 11개 중 하나만 선택하세요:
    {", ".join(CATEGORIES)}
 8. purchase_type은 영상 제목·설명란·자막의 표기를 근거로 아래 4개 중 하나만 선택하세요:
@@ -350,7 +392,7 @@ def call_openrouter_extract(title, description, transcript):
    - "제품 제공" (단순 선물, 협찬, 제품 제공 언급 시)
    - "유료 광고" (유료 광고 포함 표기, 브랜디드 광고 시)
    - "확인되지 않음" (명확한 언급이 없을 때)
-9. reason: 소비자가 왜 이 제품을 사야 하는지 한 줄 핵심 추천 근거/추천 대상을 구체적으로 작성하세요. ("~에서 소개된 제품" 같은 형식적 문구 금지)
+9. reason: 소비자가 왜 이 제품을 고려할 수 있는지 한 줄 핵심 근거/추천 대상을 구체적으로 작성하세요. ("~에서 소개된 제품" 같은 형식적 문구 금지)
 10. pros는 영상에서 실제로 언급된 장점 중 핵심 2개까지만, cons는 실제로 언급된 단점·혹평만 작성하세요. 언급이 없으면 빈 배열 []로 두세요.
 11. evidence: 유튜버의 실제 사용 소감이나 핵심 평가가 드러나는 발언 인용 또는 요약 1~2문장(URL 제외).
 12. confidence: 상품 식별 및 추천 근거의 명확성 (0.0 ~ 1.0).
@@ -551,11 +593,14 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
         description = fetch_youtube_description(video_id)
 
     transcript = str(video.get("transcript") or "").strip()
-    if not transcript:
+    if not transcript and len(description) < 1800:
         transcript = fetch_youtube_transcript(video_id)
 
-    # 설명란과 자막이 모두 없는 영상은 환각 추출 방지를 위해 스킵
-    if not description and not transcript:
+    comments = ""
+    if len(description) + len(transcript) < 1800:
+        comments = fetch_youtube_comments(video_id)
+
+    if not description and not transcript and not comments:
         sb_patch(
             "videos",
             {
@@ -578,25 +623,14 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
         )
         return "skipped_sponsored", 0
 
-    result = call_openrouter_extract(title, description, transcript)
+    result = call_openrouter_extract(title, description, transcript, comments)
     video_score = int(result.get("video_product_score") or 0)
     raw_products = result.get("products") or []
 
-    normalized_purchase_types = [
-        normalize_purchase_type(
-            item.get("purchase_type"),
-            f"{title} {description[:500]} {transcript[:1000]}",
-        )
-        for item in raw_products
-        if isinstance(item, dict)
-    ]
     is_sponsored = result.get("is_sponsored") is True or str(result.get("is_sponsored") or "").strip().lower() in {
         "true", "yes", "예",
     }
-    if is_sponsored or any(
-        purchase_type in {"제품 제공", "유료 광고"}
-        for purchase_type in normalized_purchase_types
-    ):
+    if is_sponsored:
         sb_patch(
             "videos",
             {
@@ -660,8 +694,8 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
             continue
 
         purchase_type = normalize_purchase_type(
-            item.get("purchase_type"),
-            f"{title} {description[:500]} {evidence}",
+            "",
+            f"{title} {description} {transcript} {comments}",
         )
         confidence = max(0.0, min(1.0, float(item.get("confidence") or 0.75)))
 
