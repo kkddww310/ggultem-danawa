@@ -218,7 +218,7 @@ def has_valid_brand_and_model(product):
 def is_auto_approvable_product(product, recommendations=None):
     """식별 점수 80점 이상 + 브랜드/모델명 완비 + 유효 리뷰 근거 보유 여부 판별."""
     try:
-        score = float(product.get("identification_score") or 0)
+        score = float(product.get("identity_score") or product.get("identification_score") or 0)
     except (TypeError, ValueError):
         score = 0
     if score < AUTO_APPROVE_MIN_SCORE:
@@ -244,7 +244,9 @@ def passes_quality_gate(product):
         return False
 
     channel_count = int(product.get("_channel_count") or 0)
-    raw_score = product.get("identification_score")
+    raw_score = product.get("identity_score")
+    if raw_score is None:
+        raw_score = product.get("identification_score")
     if raw_score is not None and str(raw_score).strip() != "":
         try:
             id_score = float(raw_score)

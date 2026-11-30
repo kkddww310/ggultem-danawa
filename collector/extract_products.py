@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import re
@@ -13,7 +14,6 @@ except Exception:
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "").strip()
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
@@ -228,6 +228,25 @@ def normalize_purchase_type(raw_type, context_text=""):
     return "확인되지 않음"
 
 
+def has_sponsorship_disclosure(*texts):
+    text = re.sub(r"\s+", " ", " ".join(str(value or "") for value in texts).lower())
+    disclosure_phrases = (
+        "유료 광고",
+        "유료광고",
+        "광고 포함",
+        "광고포함",
+        "협찬",
+        "제품 제공",
+        "제품제공",
+        "제품을 제공받",
+        "브랜디드 콘텐츠",
+        "브랜디드컨텐츠",
+        "파트너스 활동",
+        "대가성",
+    )
+    return any(phrase in text for phrase in disclosure_phrases)
+
+
 def is_valid_brand(brand):
     b_norm = norm_key(brand)
     return len(b_norm) >= 2 and b_norm not in GENERIC_BRAND_KEYS
@@ -301,9 +320,9 @@ def parse_json_response(text):
         raise
 
 
-def call_gemini_extract(title, description, transcript):
-    if not GEMINI_API_KEY and not OPENROUTER_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY 또는 OPENROUTER_API_KEY가 설정되지 않았습니다.")
+def call_openrouter_extract(title, description, transcript):
+    if not OPENROUTER_API_KEY:
+        raise RuntimeError("OPENROUTER_API_KEY 환경변수가 없습니다.")
 
     prompt = f"""
 당신은 한국 유튜브 쇼핑·리뷰 영상을 분석해 소비자가 실제로 구매 비교할 수 있는 고품질 상품 리뷰 데이터만 엄선하는 전문 에디터입니다.
@@ -321,22 +340,25 @@ def call_gemini_extract(title, description, transcript):
 1. 유튜버가 실제로 사용해 보고 구체적인 평가(장점, 단점, 추천 이유)를 남긴 상품만 추출하세요. (최대 6개)
 2. 단순 스쳐 지나가는 언급, 화면 배경 노출, 고정 댓글/설명란 단순 쇼핑몰 링크 나열만 있고 영상 내 실사용 평가가 없는 상품은 절대 추출하지 마세요.
 3. 브랜드명과 정확한 제품명/모델명이 식별되지 않는 일반명사(예: "수분크림", "흰 반팔티", "프라이팬", "보조배터리")는 절대 추출하지 마세요.
-4. 리뷰·추천 영상이 아니거나 추출할 만한 고품질 상품이 없으면 products를 빈 배열 []로 반환하세요.
-5. category는 반드시 아래 11개 중 하나만 선택하세요:
+4. 광고·협찬·제품 제공 영상이면 is_sponsored를 true로 하고 products를 빈 배열 []로 반환하세요.
+5. 직접 구매 여부가 명확하지 않으면 purchase_type은 "확인되지 않음"으로 표시하고, 직접 구매라고 추정하지 마세요.
+6. 리뷰·추천 영상이 아니거나 추출할 만한 고품질 상품이 없으면 products를 빈 배열 []로 반환하세요.
+7. category는 반드시 아래 11개 중 하나만 선택하세요:
    {", ".join(CATEGORIES)}
-6. purchase_type은 영상 제목·설명란·자막의 표기를 근거로 아래 4개 중 하나만 선택하세요:
+8. purchase_type은 영상 제목·설명란·자막의 표기를 근거로 아래 4개 중 하나만 선택하세요:
    - "직접 구매" (내돈내산, 직접 결제 언급 시)
    - "제품 제공" (단순 선물, 협찬, 제품 제공 언급 시)
    - "유료 광고" (유료 광고 포함 표기, 브랜디드 광고 시)
    - "확인되지 않음" (명확한 언급이 없을 때)
-7. reason: 소비자가 왜 이 제품을 사야 하는지 한 줄 핵심 추천 근거/추천 대상을 구체적으로 작성하세요. ("~에서 소개된 제품" 같은 형식적 문구 금지)
-8. pros / cons: 영상에서 실제로 언급된 구체적인 장점과 아쉬운 점만 간결한 구절로 작성하세요. 언급이 없으면 빈 배열 []로 두세요.
-9. evidence: 유튜버의 실제 사용 소감이나 핵심 평가가 드러나는 발언 인용 또는 요약 1~2문장(URL 제외).
-10. confidence: 상품 식별 및 추천 근거의 명확성 (0.0 ~ 1.0).
+9. reason: 소비자가 왜 이 제품을 사야 하는지 한 줄 핵심 추천 근거/추천 대상을 구체적으로 작성하세요. ("~에서 소개된 제품" 같은 형식적 문구 금지)
+10. pros는 영상에서 실제로 언급된 장점 중 핵심 2개까지만, cons는 실제로 언급된 단점·혹평만 작성하세요. 언급이 없으면 빈 배열 []로 두세요.
+11. evidence: 유튜버의 실제 사용 소감이나 핵심 평가가 드러나는 발언 인용 또는 요약 1~2문장(URL 제외).
+12. confidence: 상품 식별 및 추천 근거의 명확성 (0.0 ~ 1.0).
 
 반드시 아래 JSON 형식만 출력하세요:
 {{
   "is_product_video": true,
+  "is_sponsored": false,
   "video_product_score": 85,
   "products": [
     {{
@@ -357,75 +379,42 @@ def call_gemini_extract(title, description, transcript):
 """.strip()
 
     errors = []
+    or_models = []
+    if OPENROUTER_MODEL:
+        or_models.append(OPENROUTER_MODEL)
+    for fallback_or in ("openrouter/free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"):
+        if fallback_or not in or_models:
+            or_models.append(fallback_or)
 
-    # 1축: Google Gemini 무료 티어 (할당량이 넉넉한 flash-lite 우선 호출)
-    if GEMINI_API_KEY:
-        gemini_models = ["gemini-3.1-flash-lite", "gemini-2.5-flash"]
-        for model_name in gemini_models:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
-            body = {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {
-                    "temperature": 0.1,
-                    "responseMimeType": "application/json",
+    for or_model in or_models:
+        try:
+            resp = requests.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                    "Content-Type": "application/json",
                 },
-            }
-            try:
-                resp = requests.post(url, json=body, timeout=35)
-                if resp.status_code == 429:
-                    errors.append(f"{model_name} HTTP 429")
-                    continue
-                if not resp.ok:
-                    errors.append(f"{model_name} HTTP {resp.status_code}: {resp.text[:120]}")
-                    continue
-                data = resp.json()
-                text = (
-                    data.get("candidates", [{}])[0]
-                    .get("content", {})
-                    .get("parts", [{}])[0]
-                    .get("text", "")
-                )
-                return parse_json_response(text)
-            except Exception as exc:
-                errors.append(f"{model_name}: {exc}")
+                json={
+                    "model": or_model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.1,
+                    "response_format": {"type": "json_object"},
+                },
+                timeout=35,
+            )
+            if resp.status_code == 429:
+                errors.append(f"OpenRouter({or_model}) HTTP 429")
+                time.sleep(1.5)
+                continue
+            if not resp.ok:
+                errors.append(f"OpenRouter({or_model}) HTTP {resp.status_code}: {resp.text[:120]}")
+                continue
+            content = resp.json()["choices"][0]["message"]["content"]
+            return parse_json_response(content)
+        except Exception as exc:
+            errors.append(f"OpenRouter({or_model}): {exc}")
 
-    # 2축: OpenRouter 무료 모델 순차 호출 (Gemini 한도 소진 시 자동 폴백)
-    if OPENROUTER_API_KEY:
-        or_models = []
-        if OPENROUTER_MODEL:
-            or_models.append(OPENROUTER_MODEL)
-        for fallback_or in ("openrouter/free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"):
-            if fallback_or not in or_models:
-                or_models.append(fallback_or)
-
-        for or_model in or_models:
-            try:
-                resp = requests.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": or_model,
-                        "messages": [{"role": "user", "content": prompt}],
-                        "temperature": 0.1,
-                    },
-                    timeout=35,
-                )
-                if resp.status_code == 429:
-                    errors.append(f"OpenRouter({or_model}) HTTP 429")
-                    time.sleep(1.5)
-                    continue
-                if not resp.ok:
-                    errors.append(f"OpenRouter({or_model}) HTTP {resp.status_code}: {resp.text[:120]}")
-                    continue
-                content = resp.json()["choices"][0]["message"]["content"]
-                return parse_json_response(content)
-            except Exception as exc:
-                errors.append(f"OpenRouter({or_model}): {exc}")
-
-    raise RuntimeError("AI 분석 실패: " + " | ".join(errors))
+    raise RuntimeError("OpenRouter 분석 실패: " + " | ".join(errors))
 
 
 def load_existing_catalog():
@@ -471,15 +460,12 @@ def load_existing_recs(video_ids):
 def sync_existing_product_category(existing_row, new_category):
     current_cat = str(existing_row.get("category") or "").strip()
     if current_cat not in CATEGORIES and new_category in CATEGORIES:
-        try:
-            sb_patch(
-                "products",
-                {"category": new_category},
-                {"product_id": f"eq.{existing_row['product_id']}"},
-            )
-            existing_row["category"] = new_category
-        except Exception:
-            pass
+        sb_patch(
+            "products",
+            {"category": new_category},
+            {"product_id": f"eq.{existing_row['product_id']}"},
+        )
+        existing_row["category"] = new_category
 
 
 def find_or_create_product(item, by_norm, by_brand_model):
@@ -544,7 +530,7 @@ def find_or_create_product(item, by_norm, by_brand_model):
 
 
 def fetch_target_videos(limit):
-    queued = sb_get(
+    return sb_get(
         "videos",
         {
             "select": "*",
@@ -553,19 +539,6 @@ def fetch_target_videos(limit):
             "limit": str(limit),
         },
     )
-    if len(queued) >= limit:
-        return queued[:limit]
-    remain = limit - len(queued)
-    pending = sb_get(
-        "videos",
-        {
-            "select": "*",
-            "analysis_status": "eq.pending",
-            "order": "created_at.desc",
-            "limit": str(remain),
-        },
-    )
-    return queued + pending
 
 
 def process_video(video, by_norm, by_brand_model, existing_recs):
@@ -594,9 +567,46 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
         )
         return "no_product", 0
 
-    result = call_gemini_extract(title, description, transcript)
+    if has_sponsorship_disclosure(title, description, transcript):
+        sb_patch(
+            "videos",
+            {
+                "analysis_status": "skipped_sponsored",
+                "analysis_error": None,
+            },
+            {"video_id": f"eq.{video_id}"},
+        )
+        return "skipped_sponsored", 0
+
+    result = call_openrouter_extract(title, description, transcript)
     video_score = int(result.get("video_product_score") or 0)
     raw_products = result.get("products") or []
+
+    normalized_purchase_types = [
+        normalize_purchase_type(
+            item.get("purchase_type"),
+            f"{title} {description[:500]} {transcript[:1000]}",
+        )
+        for item in raw_products
+        if isinstance(item, dict)
+    ]
+    is_sponsored = result.get("is_sponsored") is True or str(result.get("is_sponsored") or "").strip().lower() in {
+        "true", "yes", "예",
+    }
+    if is_sponsored or any(
+        purchase_type in {"제품 제공", "유료 광고"}
+        for purchase_type in normalized_purchase_types
+    ):
+        sb_patch(
+            "videos",
+            {
+                "analysis_status": "skipped_sponsored",
+                "analysis_error": None,
+                "product_score": video_score,
+            },
+            {"video_id": f"eq.{video_id}"},
+        )
+        return "skipped_sponsored", 0
 
     if not result.get("is_product_video", True) and not raw_products:
         sb_patch(
@@ -633,7 +643,7 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
         if not is_meaningful_point(reason):
             reason = ""
 
-        pros = clean_points_list(item.get("pros"), limit=4)
+        pros = clean_points_list(item.get("pros"), limit=2)
         cons = clean_points_list(item.get("cons"), limit=4)
         evidence = clean_sentence(item.get("evidence"), max_len=260)
         if not is_meaningful_point(evidence):
@@ -697,12 +707,23 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Extract verified products from queued YouTube videos.")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=BATCH_SIZE,
+        help=f"maximum queued videos to process (default: {BATCH_SIZE})",
+    )
+    args = parser.parse_args()
+    if args.limit < 1:
+        parser.error("--limit must be at least 1")
+
     if not SUPABASE_URL or not SUPABASE_KEY:
         raise RuntimeError("SUPABASE_URL 또는 SUPABASE_SERVICE_ROLE_KEY 환경변수가 없습니다.")
-    if not GEMINI_API_KEY and not OPENROUTER_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY 또는 OPENROUTER_API_KEY 환경변수가 없습니다.")
+    if not OPENROUTER_API_KEY:
+        raise RuntimeError("OPENROUTER_API_KEY 환경변수가 없습니다.")
 
-    videos = fetch_target_videos(BATCH_SIZE)
+    videos = fetch_target_videos(args.limit)
     print(f"[extract_products] 분석 대상 영상: {len(videos)}개")
     if not videos:
         return
@@ -728,8 +749,8 @@ def main():
                     },
                     {"video_id": f"eq.{vid}"},
                 )
-            except Exception:
-                pass
+            except Exception as status_error:
+                print(f"[{idx}/{len(videos)}] {vid} 상태 업데이트 실패: {status_error}")
         time.sleep(0.5)
 
 
