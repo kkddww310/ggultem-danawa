@@ -28,6 +28,10 @@ def build_product_visual_html(product, representative=None, detail_href="", is_d
         return inner_html
 
     image_url = str(product.get("image_url") or "").strip()
+    if video_id and not is_detail:
+        img_tag = f'<img class="video-thumbnail"{loading_attr} src="https://img.youtube.com/vi/{video_id}/mqdefault.jpg" alt="추천 영상 썸네일">'
+        return f'<div class="video-thumbnail-wrap">{wrap_link(img_tag)}{badge_html}</div>'
+
     if product.get("image_verified") and image_url.startswith(("https://", "http://")):
         img_tag = f'<img class="video-thumbnail"{loading_attr} src="{safe(image_url)}" alt="{title_safe}">'
         return f'<div class="video-thumbnail-wrap">{wrap_link(img_tag)}{badge_html}</div>'
@@ -38,13 +42,13 @@ def build_product_visual_html(product, representative=None, detail_href="", is_d
             fallback_url = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
             img_tag = f'<img class="video-thumbnail"{loading_attr} src="{hd_url}" onerror="this.onerror=null;this.src=\'{fallback_url}\';" alt="추천 영상 썸네일">'
         else:
-            img_tag = f'<img class="video-thumbnail"{loading_attr} src="https://i.ytimg.com/vi/{video_id}/hqdefault.jpg" alt="추천 영상 썸네일">'
+            img_tag = f'<img class="video-thumbnail"{loading_attr} src="https://img.youtube.com/vi/{video_id}/mqdefault.jpg" alt="추천 영상 썸네일">'
         return f'<div class="video-thumbnail-wrap">{wrap_link(img_tag)}{badge_html}</div>'
 
     category = product.get("category") or "기타"
     tag_en, background, color = CATEGORY_VISUALS.get(category, CATEGORY_VISUALS["기타"])
     placeholder = (
-        f'<div class="product-placeholder" style="background:{background};color:{color}">'
+        f'<div class="product-placeholder" style="background:linear-gradient(135deg,{background},#FFFFFF);color:{color}">'
         f'<span>{safe(tag_en)}</span><small>{safe(category)}</small></div>'
     )
     return wrap_link(placeholder)

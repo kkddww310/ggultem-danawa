@@ -10,11 +10,11 @@ def inject_styles():
   --brand:#2563EB;
   --brand-dark:#1D4ED8;
   --soft:#EFF6FF;
-  --ink:#111827;
-  --sub:#374151;
-  --muted:#6B7280;
-  --line:#E5E7EB;
-  --canvas:#F5F7FA;
+  --ink:#0F172A;
+  --sub:#334155;
+  --muted:#64748B;
+  --line:#E2E8F0;
+  --canvas:#F8FAFC;
 }
 html,body,.stApp,button,input,select,textarea{
   font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif!important;
@@ -43,26 +43,31 @@ html,body,.stApp{background:var(--canvas);color:var(--ink);overflow-x:hidden!imp
 /* 상단 브랜드 헤더 */
 .top-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:2px}
 .brand-wrap{display:inline-flex;align-items:center;gap:9px;text-decoration:none!important;color:inherit!important}
-.brand-logo{display:inline-flex;align-items:center;justify-content:center;width:33px;height:33px;border-radius:10px;background:#111827;color:#fff;font-size:15px;font-weight:800;box-shadow:0 3px 10px rgba(17,24,39,.14)}
+.brand-logo{display:inline-flex;align-items:center;justify-content:center;width:33px;height:33px;border-radius:10px;background:#0F172A;color:#fff;font-size:15px;font-weight:800;box-shadow:0 3px 10px rgba(15,23,42,.14)}
 .brand-name{font-size:20px;font-weight:850;letter-spacing:-.03em;color:var(--ink)}
 .brand-en{font-size:10.5px;font-weight:750;letter-spacing:.09em;color:#4B5563;background:#EAEFF5;padding:3px 8px;border-radius:999px}
 .top-sub{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:-.01em}
 
 /* 히어로 배너 */
 .hero-banner{
-  background:linear-gradient(135deg,#FFFFFF 0%,#F8FAFC 65%,#F1F5FD 100%);
-  border:1px solid #E2E8F0;
-  border-radius:18px;
-  padding:20px 22px;
-  margin-bottom:12px;
-  box-shadow:0 4px 18px rgba(15,23,42,.03);
+  background:linear-gradient(120deg,#0F172A 0%,#172554 58%,#1E3A8A 100%);
+  border:1px solid rgba(148,163,184,.18);
+  border-radius:22px;
+  padding:30px 32px;
+  margin-bottom:22px;
+  box-shadow:0 18px 42px rgba(15,23,42,.16);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
 }
-.hero-kicker{font-size:12px;font-weight:700;color:var(--brand);letter-spacing:-.01em;margin-bottom:5px}
-.hero-headline{font-size:21px;font-weight:800;letter-spacing:-.025em;color:var(--ink);line-height:1.35}
-.hero-headline b{color:var(--brand);font-weight:850}
+.hero-kicker{font-size:13px;font-weight:750;color:#BFDBFE;letter-spacing:.01em;margin-bottom:8px}
+.hero-headline{font-size:30px;font-weight:850;letter-spacing:-.035em;color:#FFFFFF;line-height:1.2}
+.hero-headline b{display:block;color:#FFFFFF;font-size:40px;font-weight:900;margin-top:3px}
+.hero-description{font-size:14px;color:#CBD5E1;margin-top:8px;line-height:1.55}
 .hero-stats{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
-.stat-pill{display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid #E2E8F0;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--sub);white-space:nowrap}
-.stat-pill strong{color:var(--ink);font-weight:800}
+.stat-pill{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:11px 15px;border-radius:13px;font-size:12px;font-weight:650;color:#CBD5E1;white-space:nowrap}
+.stat-pill strong{color:#FFFFFF;font-size:20px;font-weight:850;line-height:1}
 .live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#1F9D63}
 
 /* 검색(3) : 카테고리(1) 단일 행 필터 바 */

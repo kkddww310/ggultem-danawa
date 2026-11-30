@@ -24,7 +24,7 @@ from ui.common import (
 )
 from ui.detail import render_product_detail
 
-st.set_page_config(page_title="에디션 픽 EDITION PICK · 검증된 리뷰 큐레이션", page_icon="✦", layout="wide")
+st.set_page_config(page_title="대원픽 · 믿고사", page_icon="✦", layout="wide")
 
 if str(st.query_params.get("health", "")).strip() == "1":
     st.markdown("OK")
@@ -80,8 +80,6 @@ HOLLOW_QUOTE_RE = re.compile(
 )
 
 CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
-CONCRETE_HOOK_RE = re.compile(r"(\d+|대비|이상|이하|만큼|처럼|없이|유일|최초|종결|역대|비교|차이)")
-
 st.markdown(
     """
 <style>
@@ -90,18 +88,23 @@ st.markdown(
   padding: 8px 2px 10px !important;
   margin-bottom: 2px !important;
 }
+.review-video-btn.is-disabled {
+  border-color: #CBD5E1;
+  background: #E2E8F0;
+  color: #64748B !important;
+}
 .hero-banner {
-  background: linear-gradient(135deg, #151A23 0%, #222B3B 100%) !important;
-  border: 0 !important;
-  border-radius: 16px !important;
-  padding: 15px 20px !important;
-  margin-bottom: 10px !important;
-  box-shadow: 0 8px 22px rgba(21, 26, 35, 0.10) !important;
+  background: linear-gradient(120deg, #0F172A 0%, #172554 58%, #1E3A8A 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  border-radius: 22px !important;
+  padding: 30px 32px !important;
+  margin-bottom: 22px !important;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px !important;
+  gap: 20px !important;
 }
 .hero-left {
   display: flex;
@@ -111,41 +114,65 @@ st.markdown(
 .hero-kicker {
   display: inline-block !important;
   width: fit-content !important;
-  font-size: 10.5px !important;
+  font-size: 13px !important;
   font-weight: 800 !important;
   letter-spacing: 0.04em !important;
-  color: #7DB4FF !important;
-  background: rgba(125, 180, 255, 0.14) !important;
-  padding: 3px 9px !important;
+  color: #BFDBFE !important;
+  background: rgba(191, 219, 254, 0.12) !important;
+  padding: 5px 10px !important;
   border-radius: 999px !important;
   margin: 0 !important;
 }
 .hero-headline {
-  font-size: 19px !important;
+  font-size: 30px !important;
   font-weight: 850 !important;
   color: #FFFFFF !important;
   letter-spacing: -0.025em !important;
-  line-height: 1.3 !important;
+  line-height: 1.2 !important;
   margin: 0 !important;
 }
 .hero-headline b {
-  color: #7DB4FF !important;
+  display: block !important;
+  color: #FFFFFF !important;
+  font-size: 40px !important;
 }
 .hero-stats {
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: 6px !important;
+  gap: 8px !important;
   margin: 0 !important;
 }
 .hero-banner .stat-pill {
-  background: rgba(255, 255, 255, 0.09) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  color: #D5DCE6 !important;
-  font-size: 11.5px !important;
-  padding: 4px 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #CBD5E1 !important;
+  font-size: 12px !important;
+  padding: 11px 15px !important;
+  border-radius: 13px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 5px !important;
 }
 .hero-banner .stat-pill strong {
   color: #FFFFFF !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+.hero-description {
+  margin-top: 8px !important;
+  color: #CBD5E1 !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+.live-dot {
+  display: inline-block !important;
+  width: 7px !important;
+  height: 7px !important;
+  margin-right: 6px !important;
+  border-radius: 50% !important;
+  background: #60A5FA !important;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16) !important;
 }
 
 /* 검색창 & 카테고리 칩 + 내돈내산 교차 필터 토글 바 */
@@ -293,10 +320,16 @@ div[data-testid="stTextInput"] input {
 
 /* 5열 × 2줄 TOP 10 그리드 & 4열 그리드 */
 .top5-grid, .top10-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 18px !important;
+  scroll-snap-type: x mandatory !important;
+  padding: 8px 4px 16px 4px !important;
   margin-bottom: 18px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
 }
 .grid-4 {
   display: grid;
@@ -305,20 +338,23 @@ div[data-testid="stTextInput"] input {
   margin-bottom: 16px;
 }
 .rail-card {
+  flex: 0 0 275px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   background: #FFFFFF;
   border: 1px solid #E6E9EF;
   border-radius: 15px;
   padding: 10px 10px 12px;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.055);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 .rail-card:hover {
   transform: translateY(-3px);
-  border-color: #C7D2E0;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+  border-color: #BFDBFE;
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.13);
 }
 
 /* 썸네일 스테이지: 원본 썸네일 자막 보존 */
@@ -343,14 +379,14 @@ div[data-testid="stTextInput"] input {
   top: 7px;
   left: 7px;
   z-index: 3;
-  min-width: 24px;
+  min-width: 58px;
   height: 24px;
   padding: 0 6px;
   border-radius: 7px;
   background: rgba(25, 31, 40, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -361,6 +397,31 @@ div[data-testid="stTextInput"] input {
 .rank-flag.top1 {
   background: #3182F6;
 }
+.visual-badges {
+  position: absolute;
+  top: 38px;
+  left: 7px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  pointer-events: none;
+}
+.visual-badge {
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(6px);
+}
+.visual-badge.clean { background: rgba(37, 99, 235, 0.94); }
+.visual-badge.duplicate { background: rgba(15, 23, 42, 0.88); }
 
 /* 카드 본문 타이포그래피 & 시선이 꽂히는 체크 포인트 칩 */
 .store-card-link {
@@ -388,6 +449,17 @@ div[data-testid="stTextInput"] input {
   text-overflow: ellipsis;
   min-width: 0;
 }
+.store-category-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
 .trust-pill {
   flex-shrink: 0;
   padding: 2px 7px;
@@ -412,7 +484,7 @@ div[data-testid="stTextInput"] input {
 .store-title {
   font-size: 15px;
   font-weight: 900;
-  color: #111827;
+  color: #0F172A;
   line-height: 1.34;
   letter-spacing: -0.025em;
   display: -webkit-box;
@@ -421,6 +493,16 @@ div[data-testid="stTextInput"] input {
   overflow: hidden;
   min-height: 40px;
   margin-bottom: 8px;
+}
+.card-reason {
+  overflow: hidden;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 0 10px;
 }
 
 /* 핵심 체크 포인트 칩 2단 스택 */
@@ -490,10 +572,30 @@ div[data-testid="stTextInput"] input {
   min-width: 0;
 }
 .store-cta {
-  color: #3182F6;
+  color: #2563EB;
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
+}
+.review-video-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 12px;
+  border: 1px solid #2563EB;
+  border-radius: 10px;
+  background: #2563EB;
+  color: #FFFFFF !important;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.review-video-btn:hover {
+  background: #1D4ED8;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, .24);
+  transform: translateY(-1px);
 }
 
 /* 하단 4열 전체 그리드 카드 */
@@ -514,26 +616,26 @@ div[data-testid="stTextInput"] input {
   box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
 }
 
-@media (max-width: 1024px) {
-  .top5-grid, .top10-grid, .grid-4 {
-    display: flex;
-    overflow-x: auto;
-    gap: 12px;
-    padding-bottom: 8px;
-    scroll-snap-type: x mandatory;
-  }
-  .top5-grid .rail-card, .top10-grid .rail-card, .grid-4 .rail-card {
-    flex: 0 0 245px;
-    width: 245px;
-    scroll-snap-align: start;
-  }
-}
 @media (max-width: 640px) {
   .hero-banner {
-    padding: 14px 15px !important;
+    align-items: flex-start !important;
+    padding: 20px 18px !important;
+    flex-direction: column !important;
   }
   .hero-headline {
-    font-size: 17px !important;
+    font-size: 23px !important;
+  }
+  .hero-headline b {
+    font-size: 32px !important;
+  }
+  .hero-stats {
+    width: 100% !important;
+  }
+  .hero-banner .stat-pill {
+    flex: 1 1 auto !important;
+  }
+  .top5-grid .rail-card, .top10-grid .rail-card {
+    flex-basis: 275px;
   }
   .store-title {
     min-height: 0;
@@ -655,10 +757,10 @@ st.markdown(
     '<div class="top-nav">'
     '<a class="brand-wrap" href="?" target="_self">'
     '<span class="brand-logo">✦</span>'
-    '<span class="brand-name">에디션 픽</span>'
-    '<span class="brand-en">EDITION PICK</span>'
+    '<span class="brand-name">대원픽</span>'
+    '<span class="brand-en">믿고사</span>'
     '</a>'
-    '<span class="top-sub">광고 없는 실사용 리뷰 큐레이션</span>'
+    '<span class="top-sub">영상으로 검증하는 쇼핑 기준</span>'
     '</div>',
     unsafe_allow_html=True,
 )
@@ -822,56 +924,6 @@ def get_trust_inline_pill(summary):
     return ""
 
 
-def build_hook_chips_html(product, summary):
-    valid_pros = [p.strip().rstrip(".") for p in (summary.get("pros") or []) if is_authentic_quote(p)]
-    valid_reasons = [r.strip().rstrip(".") for r in (summary.get("reasons") or []) if is_authentic_quote(r)]
-
-    concrete_pros = [p for p in valid_pros if CONCRETE_HOOK_RE.search(p)]
-    other_pros = [p for p in valid_pros if p not in concrete_pros]
-    concrete_reasons = [r for r in valid_reasons if CONCRETE_HOOK_RE.search(r)]
-    other_reasons = [r for r in valid_reasons if r not in concrete_reasons]
-
-    ordered_candidates = concrete_pros + other_pros + concrete_reasons + other_reasons
-    picked_chips = []
-    for cand in ordered_candidates:
-        norm = re.sub(r"\s+", "", cand)
-        if any(norm in re.sub(r"\s+", "", ex) or re.sub(r"\s+", "", ex) in norm for ex in picked_chips):
-            continue
-        picked_chips.append(cand)
-        if len(picked_chips) >= 2:
-            break
-
-    recs = product.get("recommendations") or []
-    valid_quotes = []
-    for r in recs:
-        ev = clean_evidence_text(r.get("evidence"))
-        if len(ev) >= 12 and is_authentic_quote(ev):
-            valid_quotes.append(ev.rstrip("."))
-
-    if len(picked_chips) == 1 and valid_quotes:
-        q_txt = valid_quotes[0]
-        if re.sub(r"\s+", "", picked_chips[0]) not in re.sub(r"\s+", "", q_txt):
-            picked_chips.append(f"“{q_txt}”")
-
-    if picked_chips:
-        chips_html = "".join(
-            f'<div class="hook-chip"><span class="hook-chip-icon">✓</span><span class="hook-chip-txt">{safe(pt)}</span></div>'
-            for pt in picked_chips[:2]
-        )
-        return f'<div class="hook-chips">{chips_html}</div>'
-
-    if valid_quotes:
-        short_q = [q for q in valid_quotes if len(q) <= 62]
-        chosen_q = short_q[0] if short_q else valid_quotes[0]
-        return f'<div class="hook-chips"><div class="hook-quote-pill">“{safe(chosen_q)}”</div></div>'
-
-    return (
-        '<div class="hook-chips">'
-        '<div class="hook-chip"><span class="hook-chip-icon">✓</span><span class="hook-chip-txt">실사용 리뷰 교차 검증 완료</span></div>'
-        '</div>'
-    )
-
-
 def get_primary_video_id(product):
     rep = get_representative_rec(product)
     return str((rep or {}).get("video_id") or "")
@@ -972,31 +1024,65 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=No
     )
     source_label = f"{rep_channel} 외 {channel_count - 1}명" if channel_count > 1 else rep_channel
 
-    visual_html = build_product_visual_html(product, representative=representative, detail_href=detail_href, is_detail=False)
     summary = product.get("_summary") or recommendation_summary(recs)
     trust_pill_html = get_trust_inline_pill(summary)
     rank_html = ""
     if rank is not None:
         top_cls = " top1" if rank == 1 else ""
-        rank_html = f'<span class="rank-flag{top_cls}">{rank}</span>'
+        rank_html = f'<span class="rank-flag{top_cls}">TOP {rank}</span>'
 
-    hook_html = build_hook_chips_html(product, summary)
+    video_id = safe((representative or {}).get("video_id") or "")
+    video_href = f"https://www.youtube.com/watch?v={video_id}" if video_id else ""
+    visual_html = build_product_visual_html(
+        product,
+        representative=representative,
+        detail_href=detail_href,
+        is_detail=False,
+    )
+    purchase_counts = summary.get("purchase_counts") or {}
+    ad_count = int(purchase_counts.get("유료 광고", 0))
+    ad_badge = (
+        '<span class="visual-badge clean">광고 0%</span>'
+        if ad_count == 0 else
+        f'<span class="visual-badge">유료광고 {ad_count}</span>'
+    )
+    duplicate_badge = (
+        f'<span class="visual-badge duplicate">중복추천 {channel_count}</span>'
+        if channel_count > 1 else ""
+    )
+    visual_badges = (
+        '<div class="visual-badges">'
+        f'{ad_badge}'
+        f'{duplicate_badge}'
+        '</div>'
+    )
+    reason_candidates = (summary.get("reasons") or []) + (summary.get("pros") or [])
+    short_reason = next(
+        (str(text).strip() for text in reason_candidates if is_authentic_quote(text)),
+        "",
+    )
     disp_cat = map_display_category(product)
 
     return (
-        f'<div class="thumb-stage">{rank_html}{visual_html}</div>'
+        f'<div class="thumb-stage">{rank_html}{visual_badges}{visual_html}</div>'
         f'<a class="store-card-link" href="{detail_href}" target="_self" aria-label="{safe(product.get("canonical_name"))} 상세 비교 보기">'
         '<div class="store-meta-row">'
-        f'<span class="store-brand-line">{safe(product.get("brand"))} · {safe(disp_cat)}</span>'
+        f'<span class="store-category-tag">{safe(disp_cat)}</span>'
         f'{trust_pill_html}'
         '</div>'
         f'<div class="store-title">{safe(product.get("canonical_name"))}</div>'
-        f'{hook_html}'
+        f'<div class="store-channel">{safe(source_label)}</div>'
+        f'<div class="card-reason">{safe(short_reason or "영상 리뷰를 확인해 보세요.")}</div>'
         '<div class="store-foot">'
-        f'<span class="store-channel">▶ {safe(source_label)}</span>'
-        '<span class="store-cta">비교하기 ›</span>'
+        f'<span class="store-brand-line">{safe(product.get("brand"))}</span>'
+        f'<span class="store-cta">{len(recs)}개 근거 리뷰 ›</span>'
         '</div>'
         '</a>'
+        + (
+            f'<a class="review-video-btn" href="{video_href}" target="_blank" rel="noopener noreferrer">▶ 리뷰 영상 보기</a>'
+            if video_href else
+            '<span class="review-video-btn is-disabled">리뷰 영상 정보 없음</span>'
+        )
     )
 
 
@@ -1030,13 +1116,14 @@ def render_home():
     st.markdown(
         '<div class="hero-banner">'
         '<div class="hero-left">'
-        '<div class="hero-kicker">NO-AD REVIEW ARCHIVE · 실사용 교차 검증</div>'
-        f'<div class="hero-headline">유튜버들이 직접 검증한 추천 아이템 <b>{len(products):,}개</b></div>'
+        '<div class="hero-kicker"><span class="live-dot"></span>믿고사 · 실시간 실사용 검증 통계</div>'
+        '<div class="hero-headline">광고보다 리뷰를 믿다 <b>대원픽</b></div>'
+        '<div class="hero-description">여러 크리에이터의 실제 사용 경험을 모아, 살 만한 상품을 한눈에 비교합니다.</div>'
         '</div>'
         '<div class="hero-stats">'
-        f'<span class="stat-pill">분석 채널 <strong>{len(channel_ids):,}개</strong></span>'
-        f'<span class="stat-pill">근거 영상 <strong>{len(video_ids):,}개</strong></span>'
-        '<span class="stat-pill">내돈내산 우선 랭킹</span>'
+        f'<span class="stat-pill">검증 상품<strong>{len(products):,}</strong></span>'
+        f'<span class="stat-pill">참여 채널<strong>{len(channel_ids):,}</strong></span>'
+        f'<span class="stat-pill">근거 영상<strong>{len(video_ids):,}</strong></span>'
         '</div>'
         '</div>',
         unsafe_allow_html=True,

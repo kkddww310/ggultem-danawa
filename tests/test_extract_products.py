@@ -6,16 +6,6 @@ from collector import extract_products
 
 
 class ExtractProductsTests(unittest.TestCase):
-    @patch.object(extract_products.requests.Session, "request")
-    def test_timeout_session_enforces_short_timeout(self, request):
-        session = extract_products.TimeoutSession()
-        try:
-            session.get("https://example.com", timeout=60)
-        finally:
-            session.close()
-
-        self.assertEqual(request.call_args.kwargs["timeout"], extract_products.HTTP_TIMEOUT)
-
     @patch.object(extract_products.requests, "post")
     @patch.object(extract_products, "OPENROUTER_API_KEY", "test-key")
     def test_openrouter_request_has_short_timeout(self, post):
@@ -52,7 +42,6 @@ class ExtractProductsTests(unittest.TestCase):
                 "video_id": "video-1",
                 "title": "제품을 제공받아 사용해 본 리뷰",
                 "description": "상세 후기",
-                "transcript": "편리합니다.",
             },
             {},
             {},
@@ -75,7 +64,6 @@ class ExtractProductsTests(unittest.TestCase):
                 "video_id": "video-2",
                 "title": "제품 리뷰",
                 "description": "영상 설명",
-                "transcript": "사용 후기",
             },
             {},
             {},
@@ -114,7 +102,6 @@ class ExtractProductsTests(unittest.TestCase):
                 "channel_id": "channel-1",
                 "title": "제품 사용 후기",
                 "description": "이 제품을 사용해 보았습니다.",
-                "transcript": "실제 사용 후기를 소개합니다.",
             },
             {},
             {},
@@ -130,13 +117,12 @@ class ExtractProductsTests(unittest.TestCase):
 
     @patch.object(extract_products, "sb_patch")
     @patch.object(extract_products, "fetch_youtube_comments", return_value="- 댓글에서 브랜드와 상품명이 확인됩니다.")
-    @patch.object(extract_products, "fetch_youtube_transcript", return_value="자막에 제품을 직접 사용한 평가가 있습니다.")
     @patch.object(extract_products, "call_openrouter_extract", return_value={
         "is_sponsored": False,
         "products": [],
     })
-    def test_short_description_enriches_model_input_with_transcript_and_comments(
-        self, call_model, _fetch_transcript, _fetch_comments, _patch_video
+    def test_short_description_enriches_model_input_with_comments(
+        self, call_model, _fetch_comments, _patch_video
     ):
         extract_products.process_video(
             {
@@ -150,25 +136,71 @@ class ExtractProductsTests(unittest.TestCase):
         )
 
         model_args = call_model.call_args.args
-        self.assertIn("자막에 제품을 직접 사용한 평가가 있습니다.", model_args[2])
-        self.assertIn("댓글에서 브랜드와 상품명이 확인됩니다.", model_args[3])
+        self.assertEqual(len(model_args), 3)
+        self.assertIn("댓글에서 브랜드와 상품명이 확인됩니다.", model_args[2])
+
+    def test_generic_goods_are_rejected_even_when_store_is_known(self):
+        self.assertFalse(extract_products.is_specific_product_name("수세미"))
+        self.assertFalse(extract_products.is_specific_product_name("다용도 프라이팬"))
+        self.assertFalse(
+            extract_products.is_specific_product_name(
+                extract_products.product_core_name("다이소 고무장갑", "다이소")
+            )
+        )
+
+    def test_product_name_normalization_removes_hype_and_keeps_specific_name(self):
+        name = extract_products.remove_promotional_modifiers(
+            "커클랜드 역대급 인생템 엑스트라버진 올리브오일"
+        )
+        self.assertEqual(name, "커클랜드 엑스트라버진 올리브오일")
+        self.assertTrue(extract_products.is_specific_product_name("엑스트라버진 올리브오일"))
+
+    @patch.object(extract_products, "sb_post")
+    def test_new_product_is_saved_with_normalized_brand_and_name(self, post_product):
+        post_product.return_value = [{"product_id": "product-1"}]
+        item = {
+            "brand": "커클랜드",
+            "model": "엑스트라버진 올리브오일",
+            "canonical_name": "커클랜드 역대급 인생템 엑스트라버진 올리브오일",
+            "category": "주방",
+            "confidence": 0.95,
+        }
+
+        product_id, created = extract_products.find_or_create_product(item, {}, {})
+
+        payload = post_product.call_args.args[1][0]
+        self.assertEqual(product_id, "product-1")
+        self.assertTrue(created)
+        self.assertEqual(payload["canonical_name"], "커클랜드 엑스트라버진 올리브오일")
+        self.assertEqual(payload["brand"], "커클랜드")
+        self.assertEqual(payload["search_keyword"], payload["canonical_name"])
 
     @patch.object(extract_products, "sb_patch")
-    @patch.object(extract_products, "fetch_youtube_comments", return_value="- 댓글 텍스트")
-    @patch.object(extract_products, "fetch_youtube_transcript", return_value="")
-    @patch.object(extract_products, "call_openrouter_extract", return_value={"is_sponsored": False, "products": []})
-    def test_failed_transcript_uses_comments_and_continues(
-        self, call_model, _fetch_transcript, _fetch_comments, _patch_video
-    ):
-        extract_products.process_video(
-            {"video_id": "video-5", "title": "제품 후기", "description": "간단 설명"},
+    @patch.object(extract_products, "call_openrouter_extract", return_value={
+        "is_sponsored": False,
+        "products": [
+            {
+                "brand": "다이소",
+                "canonical_name": "다이소 수세미",
+                "model": "수세미",
+                "reason": "일상적으로 쓰기 편합니다.",
+            }
+        ],
+    })
+    def test_generic_store_item_finishes_as_no_product(self, _call_model, patch_video):
+        result = extract_products.process_video(
+            {
+                "video_id": "video-generic",
+                "title": "추천 아이템",
+                "description": "상품 소개 영상입니다.",
+            },
             {},
             {},
             {},
         )
 
-        call_model.assert_called_once()
-        self.assertEqual(call_model.call_args.args[3], "- 댓글 텍스트")
+        self.assertEqual(result, ("no_product", 0))
+        self.assertEqual(patch_video.call_args.args[1]["analysis_status"], "no_product")
 
     @patch.object(extract_products, "fetch_target_videos", return_value=[])
     def test_limit_argument_is_passed_to_queue_fetch(self, fetch_videos):
