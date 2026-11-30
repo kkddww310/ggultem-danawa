@@ -6,6 +6,29 @@ from collector import extract_products
 
 
 class ExtractProductsTests(unittest.TestCase):
+    @patch.object(extract_products.requests.Session, "request")
+    def test_timeout_session_enforces_short_timeout(self, request):
+        session = extract_products.TimeoutSession()
+        try:
+            session.get("https://example.com", timeout=60)
+        finally:
+            session.close()
+
+        self.assertEqual(request.call_args.kwargs["timeout"], extract_products.HTTP_TIMEOUT)
+
+    @patch.object(extract_products.requests, "post")
+    @patch.object(extract_products, "OPENROUTER_API_KEY", "test-key")
+    def test_openrouter_request_has_short_timeout(self, post):
+        post.return_value.ok = True
+        post.return_value.json.return_value = {
+            "choices": [{"message": {"content": '{"products": []}'}}],
+        }
+
+        result = extract_products.call_openrouter_extract("제목", "설명", "")
+
+        self.assertEqual(result, {"products": []})
+        self.assertEqual(post.call_args.kwargs["timeout"], extract_products.HTTP_TIMEOUT)
+
     def test_fetch_target_videos_reads_only_limited_queued_rows(self):
         with patch.object(extract_products, "sb_get", return_value=[{"video_id": "video-1"}]) as get:
             rows = extract_products.fetch_target_videos(5)
@@ -129,6 +152,23 @@ class ExtractProductsTests(unittest.TestCase):
         model_args = call_model.call_args.args
         self.assertIn("자막에 제품을 직접 사용한 평가가 있습니다.", model_args[2])
         self.assertIn("댓글에서 브랜드와 상품명이 확인됩니다.", model_args[3])
+
+    @patch.object(extract_products, "sb_patch")
+    @patch.object(extract_products, "fetch_youtube_comments", return_value="- 댓글 텍스트")
+    @patch.object(extract_products, "fetch_youtube_transcript", return_value="")
+    @patch.object(extract_products, "call_openrouter_extract", return_value={"is_sponsored": False, "products": []})
+    def test_failed_transcript_uses_comments_and_continues(
+        self, call_model, _fetch_transcript, _fetch_comments, _patch_video
+    ):
+        extract_products.process_video(
+            {"video_id": "video-5", "title": "제품 후기", "description": "간단 설명"},
+            {},
+            {},
+            {},
+        )
+
+        call_model.assert_called_once()
+        self.assertEqual(call_model.call_args.args[3], "- 댓글 텍스트")
 
     @patch.object(extract_products, "fetch_target_videos", return_value=[])
     def test_limit_argument_is_passed_to_queue_fetch(self, fetch_videos):

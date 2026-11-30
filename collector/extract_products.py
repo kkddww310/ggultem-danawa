@@ -18,8 +18,9 @@ SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "").strip()
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
-BATCH_SIZE = int(os.getenv("EXTRACT_BATCH_SIZE", "25"))
+BATCH_SIZE = int(os.getenv("EXTRACT_BATCH_SIZE", "10"))
 AUTO_APPROVE_SCORE = int(os.getenv("AUTO_APPROVE_SCORE", "80"))
+HTTP_TIMEOUT = 12
 
 CATEGORIES = [
     "IT·전자",
@@ -111,7 +112,7 @@ def sb_get(table, params):
         f"{SUPABASE_URL}/rest/v1/{table}",
         headers=sb_headers(),
         params=params,
-        timeout=30,
+        timeout=HTTP_TIMEOUT,
     )
     if not resp.ok:
         raise RuntimeError(f"{table} 조회 실패: HTTP {resp.status_code} · {resp.text[:250]}")
@@ -123,7 +124,7 @@ def sb_post(table, payload):
         f"{SUPABASE_URL}/rest/v1/{table}",
         headers=sb_headers("return=representation"),
         json=payload,
-        timeout=30,
+        timeout=HTTP_TIMEOUT,
     )
     if not resp.ok:
         raise RuntimeError(f"{table} 저장 실패: HTTP {resp.status_code} · {resp.text[:250]}")
@@ -136,7 +137,7 @@ def sb_patch(table, values, params):
         headers=sb_headers("return=minimal"),
         params=params,
         json=values,
-        timeout=30,
+        timeout=HTTP_TIMEOUT,
     )
     if not resp.ok:
         raise RuntimeError(f"{table} 수정 실패: HTTP {resp.status_code} · {resp.text[:250]}")
@@ -287,7 +288,7 @@ def fetch_youtube_description(video_id):
         resp = requests.get(
             "https://www.googleapis.com/youtube/v3/videos",
             params={"part": "snippet", "id": video_id, "key": YOUTUBE_API_KEY},
-            timeout=15,
+            timeout=HTTP_TIMEOUT,
         )
         if not resp.ok:
             return ""
@@ -296,20 +297,33 @@ def fetch_youtube_description(video_id):
             return ""
         snippet = items[0].get("snippet") or {}
         return str(snippet.get("description") or "").strip()
-    except Exception:
-        print(f"[extract_products] YouTube 설명란 조회 실패: {video_id}")
+    except (requests.RequestException, ValueError) as exc:
+        print(f"[extract_products] YouTube 설명란 조회 실패: {video_id} ({exc})", flush=True)
         return ""
+
+
+class TimeoutSession(requests.Session):
+    def request(self, method, url, **kwargs):
+        kwargs["timeout"] = HTTP_TIMEOUT
+        return super().request(method, url, **kwargs)
 
 
 def fetch_youtube_transcript(video_id):
     if not YouTubeTranscriptApi or not video_id:
         return ""
     try:
-        transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=["ko", "en"])
-        joined = " ".join(seg.get("text", "") for seg in transcript_list)
+        with TimeoutSession() as session:
+            transcript = YouTubeTranscriptApi(http_client=session).fetch(
+                video_id,
+                languages=["ko", "en"],
+            )
+        joined = " ".join(
+            str(seg.get("text") if isinstance(seg, dict) else getattr(seg, "text", ""))
+            for seg in transcript
+        )
         return re.sub(r"\s+", " ", joined).strip()[:6500]
     except Exception as exc:
-        print(f"[extract_products] 자막 조회 불가: {video_id} ({exc})")
+        print(f"[extract_products] 자막 조회 불가: {video_id} ({exc})", flush=True)
         return ""
 
 
@@ -327,10 +341,13 @@ def fetch_youtube_comments(video_id, limit=8):
                 "order": "relevance",
                 "textFormat": "plainText",
             },
-            timeout=15,
+            timeout=HTTP_TIMEOUT,
         )
         if not resp.ok:
-            print(f"[extract_products] 댓글 조회 불가: {video_id} (HTTP {resp.status_code})")
+            print(
+                f"[extract_products] 댓글 조회 불가: {video_id} (HTTP {resp.status_code})",
+                flush=True,
+            )
             return ""
         comments = []
         for item in resp.json().get("items") or []:
@@ -342,8 +359,8 @@ def fetch_youtube_comments(video_id, limit=8):
             if text:
                 comments.append(text)
         return "\n".join(f"- {comment}" for comment in comments)[:3500]
-    except requests.RequestException as exc:
-        print(f"[extract_products] 댓글 조회 실패: {video_id} ({exc})")
+    except (requests.RequestException, ValueError) as exc:
+        print(f"[extract_products] 댓글 조회 실패: {video_id} ({exc})", flush=True)
         return ""
 
 
@@ -421,40 +438,29 @@ def call_openrouter_extract(title, description, transcript, comments=""):
 """.strip()
 
     errors = []
-    or_models = []
-    if OPENROUTER_MODEL:
-        or_models.append(OPENROUTER_MODEL)
-    for fallback_or in ("openrouter/free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"):
-        if fallback_or not in or_models:
-            or_models.append(fallback_or)
-
-    for or_model in or_models:
-        try:
-            resp = requests.post(
-                "https://openrouter.ai/api/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": or_model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.1,
-                    "response_format": {"type": "json_object"},
-                },
-                timeout=35,
-            )
-            if resp.status_code == 429:
-                errors.append(f"OpenRouter({or_model}) HTTP 429")
-                time.sleep(1.5)
-                continue
-            if not resp.ok:
-                errors.append(f"OpenRouter({or_model}) HTTP {resp.status_code}: {resp.text[:120]}")
-                continue
+    or_model = OPENROUTER_MODEL or "openrouter/free"
+    try:
+        resp = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": or_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.1,
+                "response_format": {"type": "json_object"},
+            },
+            timeout=HTTP_TIMEOUT,
+        )
+        if not resp.ok:
+            errors.append(f"OpenRouter({or_model}) HTTP {resp.status_code}: {resp.text[:120]}")
+        else:
             content = resp.json()["choices"][0]["message"]["content"]
             return parse_json_response(content)
-        except Exception as exc:
-            errors.append(f"OpenRouter({or_model}): {exc}")
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
+        errors.append(f"OpenRouter({or_model}): {exc}")
 
     raise RuntimeError("OpenRouter 분석 실패: " + " | ".join(errors))
 
@@ -758,7 +764,7 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY 환경변수가 없습니다.")
 
     videos = fetch_target_videos(args.limit)
-    print(f"[extract_products] 분석 대상 영상: {len(videos)}개")
+    print(f"[extract_products] 분석 대상 영상: {len(videos)}개", flush=True)
     if not videos:
         return
 
@@ -770,10 +776,13 @@ def main():
         title = str(video.get("title") or "")[:50]
         try:
             status, count = process_video(video, by_norm, by_brand_model, existing_recs)
-            print(f"[{idx}/{len(videos)}] {vid} ({title}) -> {status} (상품 {count}개)")
+            print(
+                f"[{idx}/{len(videos)}] {vid} ({title}) -> {status} (상품 {count}개)",
+                flush=True,
+            )
         except Exception as exc:
             err_msg = str(exc)[:400]
-            print(f"[{idx}/{len(videos)}] {vid} 오류: {err_msg}")
+            print(f"[{idx}/{len(videos)}] {vid} 오류: {err_msg}", flush=True)
             try:
                 sb_patch(
                     "videos",
@@ -784,7 +793,10 @@ def main():
                     {"video_id": f"eq.{vid}"},
                 )
             except Exception as status_error:
-                print(f"[{idx}/{len(videos)}] {vid} 상태 업데이트 실패: {status_error}")
+                print(
+                    f"[{idx}/{len(videos)}] {vid} 상태 업데이트 실패: {status_error}",
+                    flush=True,
+                )
         time.sleep(0.5)
 
 

@@ -6,7 +6,7 @@ on:
       extract_limit:
         description: "최대 상품 추출 영상 수"
         required: false
-        default: 25
+        default: 10
         type: number
 
   schedule:
@@ -55,4 +55,4 @@ jobs:
         run: python -m collector.score_videos
 
       - name: Extract verified products
-        run: python -m collector.extract_products --limit "${{ inputs.extract_limit || 25 }}"
+        run: python -u -m collector.extract_products --limit "${{ inputs.extract_limit || 10 }}"

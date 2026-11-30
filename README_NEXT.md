@@ -2,8 +2,8 @@
 
 GitHub Actions의 `Collect YouTube channels and videos` 워크플로는 채널 발견,
 최근 영상 동기화, 후보 점수화 후 OpenRouter 상품 추출까지 실행합니다.
-워크플로 입력 `extract_limit`은 수동 실행 시 기본 25개입니다. 예약 실행도 매 회
-최대 25개를 처리합니다.
+워크플로 입력 `extract_limit`은 수동 실행 시 기본 10개입니다. 예약 실행도 매 회
+최대 10개를 처리합니다.
 
 필요한 GitHub Actions secrets: `YOUTUBE_API_KEY`, `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, `OPENROUTER_API_KEY`.
