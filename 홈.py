@@ -25,7 +25,7 @@ from ui.common import (
 )
 from ui.detail import render_product_detail
 
-st.set_page_config(page_title="대원픽 · 믿고사", page_icon="✦", layout="wide")
+st.set_page_config(page_title="coco · 취향 편집숍", page_icon="c", layout="wide")
 
 if str(st.query_params.get("health", "")).strip() == "1":
     st.markdown("OK")
@@ -84,91 +84,57 @@ CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 st.markdown(
     """
 <style>
-/* 상단 브랜드 바 & 슬림 히어로 배너 */
-.top-nav {
-  padding: 8px 2px 10px !important;
-  margin-bottom: 2px !important;
-}
-.hero-banner {
-  background: linear-gradient(120deg, #0F172A 0%, #172554 58%, #1E3A8A 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.18) !important;
-  border-radius: 16px !important;
-  padding: 15px 22px !important;
-  margin-bottom: 15px !important;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1) !important;
+/* coco 에디토리얼 헤더 */
+.coco-masthead {
   display: flex !important;
-  flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 20px !important;
-}
-.hero-left {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.hero-kicker {
-  display: inline-block !important;
-  width: fit-content !important;
-  font-size: 13px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.04em !important;
-  color: #BFDBFE !important;
-  background: rgba(191, 219, 254, 0.12) !important;
-  padding: 5px 10px !important;
-  border-radius: 999px !important;
-  margin: 0 !important;
-}
-.hero-headline {
-  font-size: 22px !important;
-  font-weight: 850 !important;
-  color: #FFFFFF !important;
-  letter-spacing: -0.025em !important;
-  line-height: 1.2 !important;
-  margin: 0 !important;
-}
-.hero-headline b {
-  display: block !important;
-  color: #FFFFFF !important;
-  font-size: 28px !important;
-}
-.hero-stats {
-  display: flex !important;
   flex-wrap: wrap !important;
-  gap: 8px !important;
-  margin: 0 !important;
+  gap: 10px 18px !important;
+  margin: 2px 0 15px !important;
+  padding: 12px 16px !important;
+  border: 1px solid #F3E4E8 !important;
+  border-radius: 13px !important;
+  background: #FCF9F8 !important;
 }
-.hero-banner .stat-pill {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  color: #CBD5E1 !important;
-  font-size: 12px !important;
-  padding: 8px 11px !important;
-  border-radius: 10px !important;
+.coco-brand-lockup {
   display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 5px !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 5px 14px !important;
 }
-.hero-banner .stat-pill strong {
-  color: #FFFFFF !important;
-  font-size: 17px !important;
+.coco-logo {
+  color: #2D2426 !important;
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 31px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.055em !important;
   line-height: 1 !important;
 }
-.hero-description {
-  margin-top: 4px !important;
-  color: #CBD5E1 !important;
+.coco-tagline {
+  color: #725D62 !important;
   font-size: 12px !important;
-  line-height: 1.4 !important;
+  font-weight: 500 !important;
+  letter-spacing: -.015em !important;
 }
-.live-dot {
-  display: inline-block !important;
-  width: 7px !important;
-  height: 7px !important;
-  margin-right: 6px !important;
-  border-radius: 50% !important;
-  background: #60A5FA !important;
-  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16) !important;
+.coco-stats {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+.coco-stat {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 25px !important;
+  padding: 0 9px !important;
+  border: 1px solid #F3E4E8 !important;
+  border-radius: 999px !important;
+  background: #FFF0F4 !important;
+  color: #A9536C !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
 }
 
 /* 검색창 & 카테고리 칩 + 내돈내산 교차 필터 토글 바 */
@@ -391,7 +357,7 @@ div[data-testid="stTextInput"] input {
   pointer-events: none;
 }
 .rank-flag.top1 {
-  background: #3182F6;
+  background: #D96B8A;
 }
 .visual-badges {
   position: absolute;
@@ -416,7 +382,7 @@ div[data-testid="stTextInput"] input {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(6px);
 }
-.visual-badge.clean { background: rgba(37, 99, 235, 0.94); }
+.visual-badge.clean { background: #D96B8A; }
 .visual-badge.duplicate { background: rgba(15, 23, 42, 0.88); }
 
 /* 카드 본문 타이포그래피 & 시선이 꽂히는 체크 포인트 칩 */
@@ -451,7 +417,7 @@ div[data-testid="stTextInput"] input {
   padding: 3px 8px;
   border-radius: 999px;
   background: #EFF6FF;
-  color: #1D4ED8;
+  color: #B85673;
   font-size: 10.5px;
   font-weight: 800;
   white-space: nowrap;
@@ -480,7 +446,7 @@ div[data-testid="stTextInput"] input {
 .store-title {
   font-size: 15px;
   font-weight: 900;
-  color: #0F172A;
+  color: #2D2426;
   line-height: 1.34;
   letter-spacing: -0.025em;
   display: -webkit-box;
@@ -523,7 +489,7 @@ div[data-testid="stTextInput"] input {
   min-width: 0;
 }
 .hook-chip-icon {
-  color: #3182F6;
+  color: #D96B8A;
   font-weight: 900;
   flex-shrink: 0;
 }
@@ -568,7 +534,7 @@ div[data-testid="stTextInput"] input {
   min-width: 0;
 }
 .store-cta {
-  color: #2563EB;
+  color: #D96B8A;
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
@@ -683,23 +649,134 @@ div[data-testid="stTextInput"] input {
   text-overflow: ellipsis;
 }
 
+:root {
+  --brand: #D96B8A !important;
+  --brand-dark: #B85673 !important;
+  --soft: #FFF0F4 !important;
+  --ink: #2D2426 !important;
+  --sub: #5F5052 !important;
+  --muted: #8A777B !important;
+  --line: #F3E4E8 !important;
+  --canvas: #FCF9F8 !important;
+}
+html, body, .stApp {
+  background: #FCF9F8 !important;
+  color: #2D2426 !important;
+}
+.block-container {
+  max-width: 1240px !important;
+  padding-top: .75rem !important;
+}
+.st-key-chip_bar .stButton > button[kind="primary"],
+.st-key-sort_bar .stButton > button[kind="primary"] {
+  background: #FFF0F4 !important;
+  border: 1px solid #F3E4E8 !important;
+  color: #B85673 !important;
+  box-shadow: none !important;
+}
+.st-key-chip_bar .stButton > button[kind="secondary"],
+.st-key-sort_bar .stButton > button[kind="secondary"] {
+  background: #FFFFFF !important;
+  border: 1px solid #F3E4E8 !important;
+  color: #725D62 !important;
+}
+.st-key-chip_bar .stButton > button:hover,
+.st-key-sort_bar .stButton > button:hover {
+  border-color: #D96B8A !important;
+  color: #B85673 !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="primary"],
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="primary"] {
+  background: #FFF0F4 !important;
+  border-color: #F3E4E8 !important;
+  color: #B85673 !important;
+  box-shadow: none !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="secondary"],
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="secondary"] {
+  background: #FFFFFF !important;
+  border-color: #F3E4E8 !important;
+  color: #725D62 !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button::before,
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button::before {
+  border-color: #D96B8A !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="primary"]::before,
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="primary"]::before {
+  background: #D96B8A !important;
+  box-shadow: inset 0 0 0 2.8px #FFF0F4 !important;
+}
+.st-key-archive_head_bar .curated-sec-title {
+  color: #2D2426 !important;
+}
+.st-key-archive_head_bar .curated-sec-title span {
+  color: #D96B8A !important;
+}
+.st-key-product_grid .editorial-card {
+  border-color: #F3E4E8 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 6px 20px rgba(219, 112, 147, 0.07) !important;
+}
+.st-key-product_grid .editorial-card:hover {
+  border-color: #E8CAD3 !important;
+  box-shadow: 0 10px 24px rgba(219, 112, 147, 0.13) !important;
+}
+.st-key-product_grid .editorial-badge {
+  border: 1px solid #F3E4E8 !important;
+  border-radius: 999px !important;
+  background: #FFF0F4 !important;
+  color: #B85673 !important;
+}
+.st-key-product_grid .editorial-meta {
+  color: #B85673 !important;
+}
+.st-key-product_grid .editorial-name {
+  color: #2D2426 !important;
+}
+.st-key-product_grid .editorial-detail {
+  padding: 8px 10px !important;
+  border-radius: 7px !important;
+  background: #FAF5F6 !important;
+  color: #725D62 !important;
+  white-space: normal !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+}
+.st-key-product_grid .editorial-detail::before {
+  content: "“" !important;
+  padding-right: 3px !important;
+  color: #D96B8A !important;
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 15px !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"],
+div[data-testid="stSelectbox"] div[data-baseweb="select"] {
+  border-color: #F3E4E8 !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+div[data-testid="stSelectbox"] div[data-baseweb="select"]:focus-within {
+  border-color: #D96B8A !important;
+  box-shadow: 0 0 0 3px rgba(217, 107, 138, .12) !important;
+}
+
 @media (max-width: 640px) {
-  .hero-banner {
-    padding: 12px 14px !important;
-    gap: 10px !important;
+  .coco-masthead {
+    align-items: flex-start !important;
+    gap: 8px !important;
+    margin-bottom: 11px !important;
+    padding: 10px 12px !important;
   }
-  .hero-headline {
-    font-size: 19px !important;
+  .coco-brand-lockup {
+    align-items: baseline !important;
+    gap: 3px 8px !important;
   }
-  .hero-headline b {
-    font-size: 25px !important;
+  .coco-logo {
+    font-size: 27px !important;
   }
-  .hero-stats {
-    width: 100% !important;
-  }
-  .hero-banner .stat-pill {
-    flex: 1 1 0 !important;
-    padding: 7px 8px !important;
+  .coco-tagline {
+    font-size: 10.5px !important;
   }
   .store-title {
     min-height: 0;
@@ -817,21 +894,24 @@ admin_query = str(st.query_params.get("admin", "")).strip() == "1"
 if admin_query and not st.session_state.get("show_admin_bar"):
     st.session_state.show_admin_bar = True
 
-st.markdown(
-    '<div class="top-nav">'
-    '<a class="brand-wrap" href="?" target="_self">'
-    '<span class="brand-logo">✦</span>'
-    '<span class="brand-name">대원픽</span>'
-    '<span class="brand-en">믿고사</span>'
-    '</a>'
-    '<span class="top-sub">영상으로 검증하는 쇼핑 기준</span>'
-    '</div>',
-    unsafe_allow_html=True,
+is_home_landing = (
+    st.session_state.page == "home"
+    and not str(st.session_state.get("detail_pid") or "").strip()
 )
+if not is_home_landing:
+    st.markdown(
+        '<div class="coco-masthead">'
+        '<div class="coco-brand-lockup">'
+        '<span class="coco-logo">coco</span>'
+        '<span class="coco-tagline">광고 없이 진짜만 고른 취향 편집숍</span>'
+        '</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
 if st.session_state.get("show_admin_bar") or st.session_state.page != "home":
     nav = st.columns(4)
-    for column, key, label in zip(nav, ["home", "dashboard", "review", "manage"], ["에디션 홈", "운영 통계", "상품 검수", "상품 관리"]):
+    for column, key, label in zip(nav, ["home", "dashboard", "review", "manage"], ["coco 홈", "운영 통계", "상품 검수", "상품 관리"]):
         if column.button(label, type="primary" if st.session_state.page == key else "secondary", use_container_width=True):
             st.query_params.clear()
             st.session_state.detail_pid = ""
@@ -1089,6 +1169,7 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, badge_t
     )
     return (
         f'<a class="editorial-card" href="{detail_href}" target="_top" '
+        'onclick="window.parent.location.href=this.href; return false;" '
         f'aria-label="{safe(product.get("canonical_name"))} 상세 보기">'
         f'<div class="editorial-thumb">{badge_html}{visual_html}</div>'
         '<div class="editorial-copy">'
@@ -1130,19 +1211,15 @@ def render_curated_section(title, subtitle, items, nav_state, badge_mode):
 
 def render_home():
     products = load_public_catalog()
-    channel_ids = {r.get("channel_id") for p in products for r in p["recommendations"] if r.get("channel_id")}
-    video_ids = {r.get("video_id") for p in products for r in p["recommendations"] if r.get("video_id")}
     st.markdown(
-        '<div class="hero-banner">'
-        '<div class="hero-left">'
-        '<div class="hero-kicker"><span class="live-dot"></span>믿고사 · 실시간 실사용 검증 통계</div>'
-        '<div class="hero-headline">광고보다 리뷰를 믿다 <b>대원픽</b></div>'
-        '<div class="hero-description">여러 크리에이터의 실제 사용 경험을 모아, 살 만한 상품을 한눈에 비교합니다.</div>'
+        '<div class="coco-masthead">'
+        '<div class="coco-brand-lockup">'
+        '<span class="coco-logo">coco</span>'
+        '<span class="coco-tagline">광고 없이 진짜만 고른 취향 편집숍</span>'
         '</div>'
-        '<div class="hero-stats">'
-        f'<span class="stat-pill">검증 상품<strong>{len(products):,}</strong></span>'
-        f'<span class="stat-pill">참여 채널<strong>{len(channel_ids):,}</strong></span>'
-        f'<span class="stat-pill">근거 영상<strong>{len(video_ids):,}</strong></span>'
+        '<div class="coco-stats">'
+        f'<span class="coco-stat">검증템 {len(products):,}</span>'
+        '<span class="coco-stat">광고 0%</span>'
         '</div>'
         '</div>',
         unsafe_allow_html=True,
@@ -1418,7 +1495,7 @@ def render_home():
     with st.container(key="archive_head_bar"):
         h_left, h_right = st.columns([1.4, 1.6])
         h_left.markdown(
-            f'<div class="curated-sec-title" style="margin:2px 0;">{safe(grid_title)} <span style="color:#3182F6">{len(shown):,}</span></div>',
+            f'<div class="curated-sec-title" style="margin:2px 0;">{safe(grid_title)} <span style="color:#D96B8A">{len(shown):,}</span></div>',
             unsafe_allow_html=True,
         )
         with h_right:

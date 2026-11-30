@@ -110,7 +110,7 @@ def render_footer():
     st.markdown(
         '<div class="site-footer">'
         f'{safe(AFFILIATE_DISCLOSURE)}'
-        '<span class="site-footer-sub">에디션 픽(EDITION PICK)은 유튜브 공개 리뷰 영상을 분석해 상품 정보를 제공하며, 실제 가격·재고 및 거래 조건은 각 쇼핑몰 페이지를 따릅니다.</span>'
+        '<span class="site-footer-sub">coco는 유튜브 공개 리뷰를 바탕으로 상품 정보를 소개하며, 실제 가격·재고 및 거래 조건은 각 쇼핑몰 페이지를 따릅니다.</span>'
         '</div>',
         unsafe_allow_html=True,
     )
