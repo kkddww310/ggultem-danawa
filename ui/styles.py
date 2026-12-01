@@ -5,16 +5,17 @@ def inject_styles():
     st.markdown("""
 <style>
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap');
 
 :root{
-  --brand:#2563EB;
-  --brand-dark:#1D4ED8;
-  --soft:#EFF6FF;
-  --ink:#111827;
-  --sub:#374151;
-  --muted:#6B7280;
-  --line:#E5E7EB;
-  --canvas:#F5F7FA;
+  --brand:#D96B8A;
+  --brand-dark:#B85673;
+  --soft:#FFF0F4;
+  --ink:#2D2426;
+  --sub:#5F5052;
+  --muted:#8A777B;
+  --line:#F3E4E8;
+  --canvas:#FCF9F8;
 }
 html,body,.stApp,button,input,select,textarea{
   font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif!important;
@@ -40,30 +41,13 @@ html,body,.stApp{background:var(--canvas);color:var(--ink);overflow-x:hidden!imp
   display:none!important;content:none!important;border:0!important;box-shadow:none!important;
 }
 
-/* 상단 브랜드 헤더 */
-.top-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:2px}
-.brand-wrap{display:inline-flex;align-items:center;gap:9px;text-decoration:none!important;color:inherit!important}
-.brand-logo{display:inline-flex;align-items:center;justify-content:center;width:33px;height:33px;border-radius:10px;background:#111827;color:#fff;font-size:15px;font-weight:800;box-shadow:0 3px 10px rgba(17,24,39,.14)}
-.brand-name{font-size:20px;font-weight:850;letter-spacing:-.03em;color:var(--ink)}
-.brand-en{font-size:10.5px;font-weight:750;letter-spacing:.09em;color:#4B5563;background:#EAEFF5;padding:3px 8px;border-radius:999px}
-.top-sub{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:-.01em}
-
-/* 히어로 배너 */
-.hero-banner{
-  background:linear-gradient(135deg,#FFFFFF 0%,#F8FAFC 65%,#F1F5FD 100%);
-  border:1px solid #E2E8F0;
-  border-radius:18px;
-  padding:20px 22px;
-  margin-bottom:12px;
-  box-shadow:0 4px 18px rgba(15,23,42,.03);
-}
-.hero-kicker{font-size:12px;font-weight:700;color:var(--brand);letter-spacing:-.01em;margin-bottom:5px}
-.hero-headline{font-size:21px;font-weight:800;letter-spacing:-.025em;color:var(--ink);line-height:1.35}
-.hero-headline b{color:var(--brand);font-weight:850}
-.hero-stats{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
-.stat-pill{display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid #E2E8F0;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--sub);white-space:nowrap}
-.stat-pill strong{color:var(--ink);font-weight:800}
-.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#1F9D63}
+/* coco editorial masthead */
+.coco-masthead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;margin:2px 0 15px;padding:12px 16px;border:1px solid #F3E4E8;border-radius:13px;background:#FCF9F8}
+.coco-brand-lockup{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px}
+.coco-logo{color:#2D2426;font-family:'Playfair Display',Georgia,serif;font-size:31px;font-weight:600;letter-spacing:-.055em;line-height:1}
+.coco-tagline{color:#725D62;font-size:12px;font-weight:500;letter-spacing:-.015em}
+.coco-stats{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.coco-stat{display:inline-flex;align-items:center;min-height:25px;padding:0 9px;border:1px solid #F3E4E8;border-radius:999px;background:#FFF0F4;color:#A9536C;font-size:10.5px;font-weight:700;white-space:nowrap}
 
 /* 검색(3) : 카테고리(1) 단일 행 필터 바 */
 .st-key-filter_bar [data-testid="stHorizontalBlock"]{
@@ -92,8 +76,8 @@ div[data-testid="stSelectbox"] div[data-baseweb="select"]{
 }
 div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
 div[data-testid="stSelectbox"] div[data-baseweb="select"]:focus-within{
-  border-color:#2563EB!important;
-  box-shadow:0 0 0 3px rgba(37,99,235,.1)!important;
+  border-color:#D96B8A!important;
+  box-shadow:0 0 0 3px rgba(217,107,138,.12)!important;
 }
 div[data-testid="stTextInput"] input,
 div[data-testid="stSelectbox"] div[role="combobox"],
@@ -213,7 +197,7 @@ div[data-testid="stSelectbox"] svg{fill:var(--sub)!important;color:var(--sub)!im
 /* 기본 버튼 & 폼 */
 .stButton>button,.stLinkButton>a{min-height:39px!important;border-radius:10px!important;font-weight:700!important;font-size:13px!important;transition:all .15s!important}
 .stButton>button[kind="primary"],.stLinkButton>a[kind="primary"]{background:#111827!important;border-color:#111827!important;color:#fff!important}
-.stButton>button[kind="primary"]:hover,.stLinkButton>a[kind="primary"]:hover{background:#2563EB!important;border-color:#2563EB!important}
+.stButton>button[kind="primary"]:hover,.stLinkButton>a[kind="primary"]:hover{background:#D96B8A!important;border-color:#D96B8A!important}
 .stButton>button[kind="secondary"],.stLinkButton>a[kind="secondary"]{background:#F3F5F8!important;border:1px solid #E2E8F0!important;color:#374151!important}
 .stButton>button[kind="secondary"]:hover,.stLinkButton>a[kind="secondary"]:hover{background:#E9EDF3!important}
 
@@ -283,7 +267,7 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 }
 .product-card:hover .product-title,
 .product-card:hover .related-name{
-  color:#1D4ED8!important;
+  color:#B85673!important;
 }
 
 /* 썸네일 (클릭 시 상세페이지 이동, 영상 배지 클릭 시 유튜브 이동) */
@@ -619,7 +603,7 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 .detail-title{font-size:22px;font-weight:850;color:var(--ink);line-height:1.32;letter-spacing:-.025em;margin-bottom:9px;word-break:keep-all}
 .detail-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
 .trust-box{
-  background:#F8FAFC;
+  background:#FCF9F8;
   border:1px solid #E2E8F0;
   border-radius:12px;
   padding:11px 13px;
@@ -646,7 +630,7 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
   justify-content:space-between;
   gap:8px;
   padding:11px 14px;
-  background:#F8FAFC;
+  background:#FCF9F8;
   border-bottom:1px solid #E6ECF4;
   font-size:13.5px;
   font-weight:800;
@@ -676,10 +660,10 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 .danawa-desc-wrap{min-width:0;display:flex;flex-direction:column;gap:2px}
 .danawa-tag-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .danawa-status-tag{font-size:12px;font-weight:750;color:var(--ink)}
-.danawa-partner-badge{font-size:10px;font-weight:750;color:#1D4ED8;background:#EFF6FF;padding:1px 6px;border-radius:999px}
+.danawa-partner-badge{font-size:10px;font-weight:750;color:#B85673;background:#FFF0F4;padding:1px 6px;border-radius:999px}
 .danawa-benefit{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .danawa-go-btn{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 11px;border-radius:8px;background:#111827;color:#FFFFFF!important;font-size:11.5px;font-weight:750;white-space:nowrap;text-decoration:none!important;transition:background-color .15s}
-.danawa-go-btn:hover{background:#2563EB}
+.danawa-go-btn:hover{background:#D96B8A}
 
 .detail-section{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:16px 18px;margin-bottom:12px;box-shadow:0 2px 12px rgba(15,23,42,.025)}
 .detail-section-title{font-size:16.5px;font-weight:800;color:var(--ink);margin:0 0 11px;display:flex;align-items:center;justify-content:space-between}
@@ -743,7 +727,7 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 .creator-video-btn:hover{background:#DC2626}
 .creator-video-title{font-size:13px;font-weight:650;color:var(--sub);margin-bottom:6px;line-height:1.4}
 .creator-reason{font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:6px;line-height:1.45;word-break:keep-all}
-.creator-evidence{background:#FFFFFF;border-left:3px solid #2563EB;padding:8px 11px;border-radius:0 8px 8px 0;font-size:12.5px;color:#374151;line-height:1.45;margin-bottom:7px;word-break:keep-all}
+.creator-evidence{background:#FAF5F6;border-left:3px solid #D96B8A;padding:8px 11px;border-radius:0 8px 8px 0;font-size:12.5px;color:#5F5052;line-height:1.45;margin-bottom:7px;word-break:keep-all}
 .creator-tags{display:flex;flex-wrap:wrap;gap:5px}
 .ctag-pro{background:#DCFCE7;color:#14532D;padding:3px 9px;border-radius:7px;font-size:11.5px;font-weight:700}
 .ctag-con{background:#FEE2E2;color:#7F1D1D;padding:3px 9px;border-radius:7px;font-size:11.5px;font-weight:700}
@@ -756,7 +740,7 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 .st-key-pagination_bar [data-testid="stColumn"],.st-key-pagination_bar [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:38px!important;max-width:none!important;padding:0!important;margin:0!important}
 .st-key-pagination_bar .stButton>button{min-width:38px!important;min-height:38px!important;padding:0 11px!important;border-radius:10px!important;font-size:13px!important;font-weight:750!important}
 .st-key-pagination_bar .stButton>button[kind="secondary"]{background:#fff!important;border:1px solid #DCE2EC!important;color:#374151!important}
-.st-key-pagination_bar .stButton>button[kind="secondary"]:hover{border-color:#2563EB!important;color:#2563EB!important}
+.st-key-pagination_bar .stButton>button[kind="secondary"]:hover{border-color:#D96B8A!important;color:#B85673!important}
 
 .site-footer{margin-top:18px;margin-bottom:12px;padding:15px 18px;background:#fff;border:1px solid #E2E8F0;border-radius:14px;text-align:center;color:var(--sub);font-size:12.5px;font-weight:600;line-height:1.6;word-break:keep-all}
 .site-footer-sub{display:block;margin-top:4px;font-size:11.5px;font-weight:500;color:var(--muted)}
@@ -777,10 +761,10 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
 }
 @media(max-width:640px){
   .block-container{padding:.75rem .75rem 3rem!important;width:100%!important;max-width:100%!important}
-  .top-nav{margin-bottom:9px}.top-sub{display:none!important}
-  .hero-banner{padding:15px 14px;margin-bottom:10px}.hero-headline{font-size:17.5px}
-  .hero-stats{flex-wrap:nowrap!important;gap:4px!important;margin-top:9px!important;overflow-x:auto!important}
-  .stat-pill{padding:4px 8px!important;font-size:11px!important;gap:4px!important;letter-spacing:-.02em!important;flex-shrink:0!important}
+  .coco-masthead{align-items:flex-start!important;gap:8px!important;margin-bottom:11px!important;padding:10px 12px!important}
+  .coco-brand-lockup{flex-direction:column!important;align-items:flex-start!important;gap:3px!important}
+  .coco-logo{font-size:27px!important}
+  .coco-tagline{font-size:10.5px!important}
   .st-key-filter_bar [data-testid="stHorizontalBlock"]{
     display:grid!important;
     grid-template-columns:3fr 1fr!important;
@@ -811,6 +795,50 @@ div[data-testid="stForm"] input,div[data-testid="stForm"] textarea,div[data-test
   .st-key-pagination_bar [data-testid="stColumn"],.st-key-pagination_bar [data-testid="column"]{min-width:34px!important}
   .st-key-pagination_bar .stButton>button{min-width:34px!important;min-height:36px!important;padding:0 8px!important;font-size:12.5px!important}
   .site-footer{padding:13px 12px;font-size:12px}.site-footer-sub{font-size:11px}
+}
+
+/* Soft blush and cocoa palette across storefront and detail views */
+html,body,.stApp{background:#FCF9F8!important;color:#2D2426!important}
+button,input,select,textarea{color:#2D2426}
+.stButton>button[kind="primary"],.stLinkButton>a[kind="primary"]{
+  background:#FFF0F4!important;border:1px solid #F3E4E8!important;color:#B85673!important;
+}
+.stButton>button[kind="primary"]:hover,.stLinkButton>a[kind="primary"]:hover{
+  background:#FBE5EC!important;border-color:#E8CAD3!important;color:#A64F69!important;
+}
+.stButton>button[kind="secondary"],.stLinkButton>a[kind="secondary"]{
+  background:#FFFFFF!important;border:1px solid #F3E4E8!important;color:#725D62!important;
+}
+.stButton>button[kind="secondary"]:hover,.stLinkButton>a[kind="secondary"]:hover{
+  background:#FFF0F4!important;border-color:#E8CAD3!important;color:#B85673!important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"],
+div[data-testid="stSelectbox"] div[data-baseweb="select"],
+div[data-testid="stForm"]{
+  border-color:#F3E4E8!important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+div[data-testid="stSelectbox"] div[data-baseweb="select"]:focus-within{
+  border-color:#D96B8A!important;box-shadow:0 0 0 3px rgba(217,107,138,.12)!important;
+}
+.product-card,.detail-hero-card,.detail-section,.danawa-box,.metric{
+  border-color:#F3E4E8!important;
+  box-shadow:0 6px 20px rgba(219,112,147,.07)!important;
+}
+.detail-brand-line,.metric-value,.related-brand{color:#D96B8A!important}
+.detail-title,.detail-section-title,.creator-name,.related-name{color:#2D2426!important}
+.detail-visual-stage,.trust-box,.danawa-head,.creator-review-card{
+  background-color:#FAF5F6!important;border-color:#F3E4E8!important;
+}
+.creator-evidence{border-left-color:#D96B8A!important;background:#FAF5F6!important;color:#5F5052!important}
+.danawa-partner-badge{color:#B85673!important;background:#FFF0F4!important}
+.danawa-go-btn{background:#2D2426!important}
+.danawa-go-btn:hover{background:#B85673!important}
+.st-key-pagination_bar .stButton>button[kind="secondary"]{
+  background:#FFFFFF!important;border-color:#F3E4E8!important;color:#725D62!important;
+}
+.st-key-pagination_bar .stButton>button[kind="secondary"]:hover{
+  border-color:#D96B8A!important;color:#B85673!important;
 }
 </style>
 """, unsafe_allow_html=True)

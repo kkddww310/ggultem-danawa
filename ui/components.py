@@ -9,7 +9,7 @@ from ui.scoring import (
 )
 
 
-def build_product_visual_html(product, representative=None, detail_href="", is_detail=False):
+def build_product_visual_html(product, representative=None, detail_href="", is_detail=False, show_video_badge=True):
     """썸네일 HTML 생성 (detail_href가 있으면 썸네일 클릭 시 상세페이지 이동, 영상 배지는 유튜브 이동)."""
     if representative is None:
         representative = get_representative_rec(product)
@@ -17,7 +17,7 @@ def build_product_visual_html(product, representative=None, detail_href="", is_d
     video_href = f"https://youtu.be/{video_id}" if video_id else ""
     badge_html = (
         f'<a class="thumb-video-badge" href="{video_href}" target="_blank" rel="noopener noreferrer" title="추천 유튜브 영상 바로 보기">▶ 영상 보기</a>'
-        if video_href else ""
+        if video_href and show_video_badge else ""
     )
     loading_attr = ' loading="eager"' if is_detail else ' loading="lazy" decoding="async"'
     title_safe = safe(product.get("canonical_name"))
@@ -28,6 +28,10 @@ def build_product_visual_html(product, representative=None, detail_href="", is_d
         return inner_html
 
     image_url = str(product.get("image_url") or "").strip()
+    if video_id and not is_detail:
+        img_tag = f'<img class="video-thumbnail"{loading_attr} src="https://img.youtube.com/vi/{video_id}/mqdefault.jpg" alt="추천 영상 썸네일">'
+        return f'<div class="video-thumbnail-wrap">{wrap_link(img_tag)}{badge_html}</div>'
+
     if product.get("image_verified") and image_url.startswith(("https://", "http://")):
         img_tag = f'<img class="video-thumbnail"{loading_attr} src="{safe(image_url)}" alt="{title_safe}">'
         return f'<div class="video-thumbnail-wrap">{wrap_link(img_tag)}{badge_html}</div>'
@@ -38,13 +42,13 @@ def build_product_visual_html(product, representative=None, detail_href="", is_d
             fallback_url = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
             img_tag = f'<img class="video-thumbnail"{loading_attr} src="{hd_url}" onerror="this.onerror=null;this.src=\'{fallback_url}\';" alt="추천 영상 썸네일">'
         else:
-            img_tag = f'<img class="video-thumbnail"{loading_attr} src="https://i.ytimg.com/vi/{video_id}/hqdefault.jpg" alt="추천 영상 썸네일">'
+            img_tag = f'<img class="video-thumbnail"{loading_attr} src="https://img.youtube.com/vi/{video_id}/mqdefault.jpg" alt="추천 영상 썸네일">'
         return f'<div class="video-thumbnail-wrap">{wrap_link(img_tag)}{badge_html}</div>'
 
     category = product.get("category") or "기타"
     tag_en, background, color = CATEGORY_VISUALS.get(category, CATEGORY_VISUALS["기타"])
     placeholder = (
-        f'<div class="product-placeholder" style="background:{background};color:{color}">'
+        f'<div class="product-placeholder" style="background:linear-gradient(135deg,{background},#FFFFFF);color:{color}">'
         f'<span>{safe(tag_en)}</span><small>{safe(category)}</small></div>'
     )
     return wrap_link(placeholder)
@@ -106,7 +110,7 @@ def render_footer():
     st.markdown(
         '<div class="site-footer">'
         f'{safe(AFFILIATE_DISCLOSURE)}'
-        '<span class="site-footer-sub">에디션 픽(EDITION PICK)은 유튜브 공개 리뷰 영상을 분석해 상품 정보를 제공하며, 실제 가격·재고 및 거래 조건은 각 쇼핑몰 페이지를 따릅니다.</span>'
+        '<span class="site-footer-sub">coco는 유튜브 공개 리뷰를 바탕으로 상품 정보를 소개하며, 실제 가격·재고 및 거래 조건은 각 쇼핑몰 페이지를 따릅니다.</span>'
         '</div>',
         unsafe_allow_html=True,
     )

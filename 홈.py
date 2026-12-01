@@ -5,13 +5,15 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from ui.admin import render_dashboard, render_manage, render_review
+from ui.carousel import render_editorial_carousel
 from ui.common import (
     SUPABASE_KEY,
     SUPABASE_URL,
     build_product_visual_html,
+    clean_evidence_text,
     get_page_numbers,
     get_representative_rec,
-    has_only_product_provided_recommendations,
+    has_testimonial_support,
     handle_click_redirect,
     inject_styles,
     is_meaningful_point,
@@ -37,7 +39,6 @@ CATEGORY_OPTIONS = ["전체", "IT·테크", "뷰티·패션", "푸드·리빙", 
 SORT_OPTIONS = ["추천순", "내돈내산순", "중복추천순", "최신리뷰순"]
 
 TRUSTED_CREATOR_KEYWORDS = ("잇섭", "itsub")
-
 BEAUTY_FASHION_KEYWORDS = (
     "립틴트", "틴트", "립스틱", "립글로스", "립밤", "블러셔", "하이라이터", "쉐딩",
     "쿠션", "파운데이션", "컨실러", "프라이머", "파우더", "아이섀도우", "섀도우",
@@ -54,6 +55,21 @@ FOOD_BEVERAGE_KEYWORDS = (
     "식품", "단백질", "프로틴", "쉐이크", "유산균", "비타민", "오메가3", "영양제",
 )
 
+NEGATIVE_REVIEW_PATTERNS = (
+    "안 팔", "팔리지 않", "인기가 없", "후회", "비추천", "비추",
+    "사지 마", "사지마", "구매 비추", "구매하지 마", "추천하지 않", "추천 안",
+    "비싸기만", "돈 아깝", "아깝다", "실망", "최악", "결함", "불량",
+    "환불", "반품", "중고로 팔", "방출", "처분", "글쎄", "애매",
+    "별로", "단점이 크", "아쉬움이 크", "비추천템",
+)
+
+POSITIVE_RECOMMEND_PATTERNS = (
+    "강추", "인생템", "추천템", "필수템", "잘 샀", "잘산",
+    "재구매", "정착", "만족", "극찬", "최고", "갓성비",
+    "혜자", "꿀템", "대만족", "완벽", "압도적", "독보적",
+    "추천합니다", "추천해요", "추천드려요", "꼭 사", "무조건",
+)
+
 HOLLOW_QUOTE_RE = re.compile(
     r"(템으로\s*(소개|추천|언급|선정)|"
     r"제품으로\s*(소개|추천|언급|선정)|"
@@ -68,60 +84,59 @@ CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 st.markdown(
     """
 <style>
-:root {
-  --brand: #18181B;
-  --brand-dark: #18181B;
-  --soft: #F5F3EF;
-  --ink: #18181B;
-  --sub: #52525B;
-  --muted: #78746C;
-  --line: #EAE7E0;
-  --canvas: #F8F7F4;
+/* coco 에디토리얼 헤더 */
+.coco-masthead {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px 18px !important;
+  margin: 2px 0 15px !important;
+  padding: 12px 16px !important;
+  border: 1px solid #EAE7E0 !important;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
 }
-html, body, .stApp {
-  background: #F8F7F4 !important;
-  color: #18181B !important;
-}
-/* 컴팩트 편집숍 헤더 */
-.top-nav {
+.coco-brand-lockup {
   display: flex !important;
   align-items: baseline !important;
-  justify-content: space-between !important;
-  gap: 8px 16px !important;
-  padding: 5px 2px 10px !important;
-  margin-bottom: 7px !important;
-  border-bottom: 1px solid #EAE7E0 !important;
+  flex-wrap: wrap !important;
+  gap: 5px 14px !important;
 }
-.brand-wrap {
-  display: inline-flex !important;
-  align-items: baseline !important;
-  gap: 8px !important;
-  color: #18181B !important;
-  text-decoration: none !important;
-}
-.brand-logo {
-  display: inline !important;
-  width: auto !important;
-  height: auto !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: #18181B !important;
-  font-family: Georgia, serif !important;
-  font-size: 30px !important;
-  font-weight: 700 !important;
-  letter-spacing: -.08em !important;
+.coco-logo {
+  color: #2D2426 !important;
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 31px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.055em !important;
   line-height: 1 !important;
-  box-shadow: none !important;
 }
-.top-sub {
-  color: #78746C !important;
+.coco-tagline {
+  color: #725D62 !important;
   font-size: 12px !important;
-  font-weight: 550 !important;
-  letter-spacing: -.01em !important;
+  font-weight: 500 !important;
+  letter-spacing: -.015em !important;
 }
-.st-key-search_kw_input {
-  margin-top: 0 !important;
+.coco-stats {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
 }
+.coco-stat {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 25px !important;
+  padding: 0 9px !important;
+  border: 1px solid #F3E4E8 !important;
+  border-radius: 999px !important;
+  background: #FFF0F4 !important;
+  color: #A9536C !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
 /* 검색창 & 카테고리 칩 + 내돈내산 교차 필터 토글 바 */
 div[data-testid="stTextInput"] {
   margin-bottom: -4px !important;
@@ -130,14 +145,6 @@ div[data-testid="stTextInput"] input {
   border-radius: 12px !important;
   min-height: 42px !important;
   font-size: 13.5px !important;
-}
-div[data-testid="stTextInput"] div[data-baseweb="input"] {
-  border-color: #EAE7E0 !important;
-  box-shadow: none !important;
-}
-div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
-  border-color: #A19B91 !important;
-  box-shadow: 0 0 0 2px rgba(120, 116, 108, .10) !important;
 }
 .st-key-chip_bar {
   margin: 4px 0 8px !important;
@@ -167,18 +174,18 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   white-space: nowrap !important;
 }
 .st-key-chip_bar .stButton > button[kind="primary"] {
-  background: #18181B !important;
-  border: 1px solid #18181B !important;
+  background: #191F28 !important;
+  border: 1px solid #191F28 !important;
   color: #FFFFFF !important;
 }
 .st-key-chip_bar .stButton > button[kind="secondary"] {
   background: #FFFFFF !important;
-  border: 1px solid #EAE7E0 !important;
-  color: #78746C !important;
+  border: 1px solid #E2E6EC !important;
+  color: #4E5968 !important;
 }
 .st-key-chip_bar .stButton > button[kind="secondary"]:hover {
-  border-color: #18181B !important;
-  color: #18181B !important;
+  border-color: #191F28 !important;
+  color: #191F28 !important;
 }
 
 /* 우측 끝 독립 토글(🔥 내돈내산만) 전용 스타일 */
@@ -190,21 +197,21 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
 }
 .st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="primary"],
 .st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="primary"] {
-  background: #18181B !important;
-  border: 1px solid #18181B !important;
+  background: #146C43 !important;
+  border: 1px solid #146C43 !important;
   color: #FFFFFF !important;
-  box-shadow: none !important;
+  box-shadow: 0 3px 10px rgba(20, 108, 67, 0.22) !important;
 }
 .st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="secondary"],
 .st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="secondary"] {
-  background: #FFFFFF !important;
-  border: 1px solid #EAE7E0 !important;
-  color: #78746C !important;
+  background: #F4FBF7 !important;
+  border: 1px solid #B7DEC9 !important;
+  color: #146C43 !important;
 }
 .st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="secondary"]:hover,
 .st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="secondary"]:hover {
-  background: #F5F3EF !important;
-  border-color: #18181B !important;
+  background: #E8F5EE !important;
+  border-color: #146C43 !important;
 }
 
 /* 아카이브 헤더 + 정렬 탭 바 */
@@ -238,28 +245,18 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   white-space: nowrap !important;
 }
 .st-key-sort_bar .stButton > button[kind="primary"] {
-  background: #18181B !important;
-  border: 1px solid #18181B !important;
+  background: #191F28 !important;
+  border: 1px solid #191F28 !important;
   color: #FFFFFF !important;
 }
 .st-key-sort_bar .stButton > button[kind="secondary"] {
-  background: #FFFFFF !important;
+  background: #F4F6F9 !important;
   border: 1px solid transparent !important;
-  color: #78746C !important;
+  color: #6B7684 !important;
 }
 .st-key-sort_bar .stButton > button[kind="secondary"]:hover {
-  background: #F5F3EF !important;
-  color: #18181B !important;
-}
-.st-key-pagination_bar .stButton > button[kind="primary"] {
-  background: #18181B !important;
-  border-color: #18181B !important;
-  color: #FFFFFF !important;
-}
-.st-key-pagination_bar .stButton > button[kind="secondary"] {
-  border-color: #EAE7E0 !important;
-  background: #FFFFFF !important;
-  color: #78746C !important;
+  background: #EAEFF5 !important;
+  color: #191F28 !important;
 }
 
 /* 섹션 헤더 */
@@ -268,27 +265,33 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  margin: 14px 2px 9px;
+  margin: 16px 2px 9px;
 }
 .curated-sec-title {
   font-size: 17px;
   font-weight: 900;
-  color: #18181B;
+  color: #191F28;
   letter-spacing: -0.025em;
   line-height: 1.25;
 }
 .curated-sec-sub {
   font-size: 12px;
   font-weight: 600;
-  color: #78746C;
+  color: #8B95A1;
 }
 
-/* 5열 TOP 5 그리드 & 4열 중복 검증템 그리드 */
-.top5-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+/* 5열 × 2줄 TOP 10 그리드 & 4열 그리드 */
+.top5-grid, .top10-grid {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 18px !important;
+  scroll-snap-type: x mandatory !important;
+  padding: 8px 4px 16px 4px !important;
+  margin-bottom: 18px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
 }
 .grid-4 {
   display: grid;
@@ -297,20 +300,23 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   margin-bottom: 16px;
 }
 .rail-card {
+  flex: 0 0 275px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   background: #FFFFFF;
-  border: 1px solid #EAE7E0;
-  border-radius: 12px;
+  border: 1px solid #E6E9EF;
+  border-radius: 15px;
   padding: 10px 10px 12px;
-  box-shadow: 0 3px 12px rgba(24, 24, 27, .035);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.055);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 .rail-card:hover {
   transform: translateY(-3px);
-  border-color: #D8D3CA;
-  box-shadow: 0 10px 22px rgba(24, 24, 27, .07);
+  border-color: #BFDBFE;
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.13);
 }
 
 /* 썸네일 스테이지: 원본 썸네일 자막 보존 */
@@ -335,14 +341,14 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   top: 7px;
   left: 7px;
   z-index: 3;
-  min-width: 24px;
+  min-width: 58px;
   height: 24px;
   padding: 0 6px;
   border-radius: 7px;
-  background: rgba(24, 24, 27, 0.92);
+  background: rgba(25, 31, 40, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -351,8 +357,33 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   pointer-events: none;
 }
 .rank-flag.top1 {
-  background: #18181B;
+  background: #D96B8A;
 }
+.visual-badges {
+  position: absolute;
+  top: 38px;
+  left: 7px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  pointer-events: none;
+}
+.visual-badge {
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(6px);
+}
+.visual-badge.clean { background: #D96B8A; }
+.visual-badge.duplicate { background: rgba(15, 23, 42, 0.88); }
 
 /* 카드 본문 타이포그래피 & 시선이 꽂히는 체크 포인트 칩 */
 .store-card-link {
@@ -380,6 +411,17 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   text-overflow: ellipsis;
   min-width: 0;
 }
+.store-category-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #B85673;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
 .trust-pill {
   flex-shrink: 0;
   padding: 2px 7px;
@@ -390,21 +432,21 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   line-height: 1.3;
 }
 .trust-pill-self {
-  background: #F2F0EB;
-  color: #5E5A53;
+  background: #E8F5EE;
+  color: #146C43;
 }
 .trust-pill-clean {
-  background: #F5F3EF;
-  color: #78746C;
+  background: #F1F4F8;
+  color: #4E5968;
 }
 .trust-pill-prov {
-  background: #F5F3EF;
-  color: #78746C;
+  background: #FFF6DF;
+  color: #8A5A00;
 }
 .store-title {
   font-size: 15px;
   font-weight: 900;
-  color: #18181B;
+  color: #2D2426;
   line-height: 1.34;
   letter-spacing: -0.025em;
   display: -webkit-box;
@@ -414,100 +456,345 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   min-height: 40px;
   margin-bottom: 8px;
 }
+.card-reason {
+  overflow: hidden;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 0 10px;
+}
 
-.store-reason {
+/* 핵심 체크 포인트 칩 2단 스택 */
+.hook-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.hook-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #F4F7FB;
+  border: 1px solid #E5ECF5;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2B3442;
+  line-height: 1.35;
+  min-width: 0;
+}
+.hook-chip-icon {
+  color: #D96B8A;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.hook-chip-txt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.hook-quote-pill {
+  background: #F6F8FB;
+  border: 1px solid #E6ECF5;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #333D4B;
+  line-height: 1.42;
   display: -webkit-box;
-  margin: 2px 0 11px;
-  color: #27272A;
-  font-size: 13.5px;
-  font-weight: 450;
-  line-height: 1.55;
-  letter-spacing: -.012em;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
   word-break: keep-all;
 }
-.store-cta {
-  color: #18181B;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
+
 .store-foot {
   margin-top: auto;
   padding-top: 7px;
-  border-top: 1px solid #EAE7E0;
+  border-top: 1px solid #F1F3F6;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   font-size: 11px;
   font-weight: 700;
-  color: #78746C;
-}
-.trust-pill-self {
-  background: #F2F0EB;
-  color: #5E5A53;
-}
-.trust-pill-clean {
-  background: #F5F3EF;
-  color: #78746C;
-}
-.trust-pill-prov {
-  background: #F5F3EF;
-  color: #78746C;
-}
-.store-brand-line {
-  color: #78746C;
+  color: #6B7684;
 }
 .store-channel {
-  display: block;
-  min-width: 0;
-  max-width: 68%;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+.store-cta {
+  color: #D96B8A;
+  font-weight: 800;
   white-space: nowrap;
-  color: #78746C;
+  flex-shrink: 0;
 }
-.rank-flag.top1 {
-  background: #18181B;
-}
-
-/* 하단 4열 전체 그리드 카드 */
+/* 에디토리얼 상품 카드 */
 .st-key-product_grid .product-card {
-  background: #FFFFFF !important;
-  border: 1px solid #EAE7E0 !important;
-  border-radius: 12px !important;
-  padding: 10px 10px 12px !important;
-  box-shadow: 0 3px 12px rgba(24, 24, 27, .035) !important;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
-  display: flex !important;
-  flex-direction: column !important;
   height: 100% !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 .st-key-product_grid .product-card:hover {
-  transform: translateY(-3px) !important;
-  border-color: #D8D3CA !important;
-  box-shadow: 0 10px 22px rgba(24, 24, 27, .07) !important;
+  transform: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.st-key-product_grid .editorial-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 366px;
+  min-height: 366px;
+  justify-content: space-between;
+  padding: 10px 10px 15px;
+  overflow: hidden;
+  border: 1px solid #EAE7E0;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #191F28 !important;
+  text-decoration: none !important;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.st-key-product_grid .editorial-card:hover {
+  transform: translateY(-3px);
+  border-color: #D4D7DB;
+  box-shadow: 0 12px 26px rgba(25, 31, 40, .09);
+}
+.st-key-product_grid .editorial-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #F2F3F4;
+}
+.st-key-product_grid .editorial-thumb img,
+.st-key-product_grid .editorial-thumb .video-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.st-key-product_grid .editorial-thumb .video-thumbnail-wrap {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.st-key-product_grid .editorial-thumb .product-placeholder {
+  width: 100%;
+  height: 100%;
+}
+.st-key-product_grid .editorial-badge {
+  position: absolute;
+  z-index: 2;
+  top: 9px;
+  left: 9px;
+  min-height: 21px;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, .62);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .82);
+  color: #4B4140;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.st-key-product_grid .editorial-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 13px 3px 0;
+}
+.st-key-product_grid .editorial-meta {
+  margin: 0 0 7px;
+  color: #8B95A1;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-key-product_grid .editorial-name {
+  display: -webkit-box;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  margin: 0;
+  color: #191F28;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -.035em;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+.st-key-product_grid .editorial-detail {
+  display: -webkit-box;
+  min-height: 55px;
+  flex: 0 0 auto;
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #F6F4EF;
+  color: #707780;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+  box-sizing: border-box;
 }
 
-@media (max-width: 1024px) {
-  .top5-grid, .grid-4 {
-    display: flex;
-    overflow-x: auto;
-    gap: 12px;
-    padding-bottom: 8px;
-    scroll-snap-type: x mandatory;
-  }
-  .top5-grid .rail-card, .grid-4 .rail-card {
-    flex: 0 0 245px;
-    width: 245px;
-    scroll-snap-align: start;
-  }
+:root {
+  --brand: #D96B8A !important;
+  --brand-dark: #B85673 !important;
+  --soft: #FFF0F4 !important;
+  --ink: #2D2426 !important;
+  --sub: #5F5052 !important;
+  --muted: #8A777B !important;
+  --line: #F3E4E8 !important;
+  --canvas: #F8F7F4 !important;
 }
+html, body, .stApp {
+  background: #F8F7F4 !important;
+  color: #2D2426 !important;
+}
+.block-container {
+  max-width: 1240px !important;
+  padding-top: .75rem !important;
+}
+.st-key-chip_bar .stButton > button[kind="primary"],
+.st-key-sort_bar .stButton > button[kind="primary"] {
+  background: #FFF0F4 !important;
+  border: 1px solid #F3E4E8 !important;
+  color: #B85673 !important;
+  box-shadow: none !important;
+}
+.st-key-chip_bar .stButton > button[kind="secondary"],
+.st-key-sort_bar .stButton > button[kind="secondary"] {
+  background: #FFFFFF !important;
+  border: 1px solid #F3E4E8 !important;
+  color: #725D62 !important;
+}
+.st-key-chip_bar .stButton > button:hover,
+.st-key-sort_bar .stButton > button:hover {
+  border-color: #D96B8A !important;
+  color: #B85673 !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="primary"],
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="primary"] {
+  background: #FFF0F4 !important;
+  border-color: #F3E4E8 !important;
+  color: #B85673 !important;
+  box-shadow: none !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="secondary"],
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="secondary"] {
+  background: #FFFFFF !important;
+  border-color: #F3E4E8 !important;
+  color: #725D62 !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button::before,
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button::before {
+  border-color: #D96B8A !important;
+}
+.st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="primary"]::before,
+.st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="primary"]::before {
+  background: #D96B8A !important;
+  box-shadow: inset 0 0 0 2.8px #FFF0F4 !important;
+}
+.st-key-archive_head_bar .curated-sec-title {
+  color: #2D2426 !important;
+}
+.st-key-archive_head_bar .curated-sec-title span {
+  color: #D96B8A !important;
+}
+.st-key-product_grid .editorial-card {
+  border-color: #EAE7E0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(45, 36, 38, .045) !important;
+}
+.st-key-product_grid .editorial-card:hover {
+  border-color: #D8D2C7 !important;
+  box-shadow: 0 12px 26px rgba(45, 36, 38, .09) !important;
+}
+.st-key-product_grid .editorial-badge {
+  border: 1px solid rgba(255, 255, 255, .62) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .82) !important;
+  color: #4B4140 !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+.st-key-product_grid .editorial-meta {
+  color: #B85673 !important;
+}
+.st-key-product_grid .editorial-name {
+  color: #2D2426 !important;
+}
+.st-key-product_grid .editorial-detail {
+  padding: 8px 10px !important;
+  border-radius: 7px !important;
+  background: #F6F4EF !important;
+  color: #725D62 !important;
+  white-space: normal !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  min-height: 55px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.55 !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"],
+div[data-testid="stSelectbox"] div[data-baseweb="select"] {
+  border-color: #F3E4E8 !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+div[data-testid="stSelectbox"] div[data-baseweb="select"]:focus-within {
+  border-color: #D96B8A !important;
+  box-shadow: 0 0 0 3px rgba(217, 107, 138, .12) !important;
+}
+
 @media (max-width: 640px) {
+  .coco-masthead {
+    align-items: flex-start !important;
+    gap: 8px !important;
+    margin-bottom: 11px !important;
+    padding: 10px 12px !important;
+  }
+  .coco-brand-lockup {
+    align-items: baseline !important;
+    gap: 3px 8px !important;
+  }
+  .coco-logo {
+    font-size: 27px !important;
+  }
+  .coco-tagline {
+    font-size: 10.5px !important;
+  }
   .store-title {
     min-height: 0;
   }
@@ -624,15 +911,20 @@ admin_query = str(st.query_params.get("admin", "")).strip() == "1"
 if admin_query and not st.session_state.get("show_admin_bar"):
     st.session_state.show_admin_bar = True
 
-st.markdown(
-    '<div class="top-nav">'
-    '<a class="brand-wrap" href="?" target="_self">'
-    '<span class="brand-logo">coco</span>'
-    '</a>'
-    '<span class="top-sub">광고 없이 진짜만 고른 취향 편집숍</span>'
-    '</div>',
-    unsafe_allow_html=True,
+is_home_landing = (
+    st.session_state.page == "home"
+    and not str(st.session_state.get("detail_pid") or "").strip()
 )
+if not is_home_landing:
+    st.markdown(
+        '<div class="coco-masthead">'
+        '<div class="coco-brand-lockup">'
+        '<span class="coco-logo">coco</span>'
+        '<span class="coco-tagline">광고 없이 진짜만 고른 취향 편집숍</span>'
+        '</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
 if st.session_state.get("show_admin_bar") or st.session_state.page != "home":
     nav = st.columns(4)
@@ -672,12 +964,58 @@ def has_trusted_creator(product):
     return False
 
 
+def evaluate_review_sentiment(product):
+    recs = product.get("recommendations") or []
+    summary = product.get("_summary") or {}
+    pros_cnt = len(summary.get("all_pros") or [])
+    cons_cnt = len(summary.get("all_cons") or [])
+
+    neg_review_cnt = 0
+    neg_keyword_hits = 0
+    pos_keyword_hits = 0
+
+    for r in recs:
+        ev = clean_evidence_text(r.get("evidence"))
+        reason = str(r.get("reason") or "").strip()
+        joined = f"{ev} {reason}"
+        neg_matches = sum(1 for pat in NEGATIVE_REVIEW_PATTERNS if pat in joined)
+        if neg_matches > 0:
+            neg_review_cnt += 1
+            neg_keyword_hits += neg_matches
+        pos_matches = sum(1 for pat in POSITIVE_RECOMMEND_PATTERNS if pat in joined)
+        pos_keyword_hits += pos_matches
+
+    for p_text, _ in (summary.get("all_pros") or []):
+        if any(pat in str(p_text) for pat in POSITIVE_RECOMMEND_PATTERNS):
+            pos_keyword_hits += 1
+
+    sentiment_delta = 0
+    if neg_review_cnt > 0:
+        sentiment_delta -= (neg_review_cnt * 45) + (neg_keyword_hits * 15)
+    if cons_cnt > pros_cnt:
+        sentiment_delta -= (cons_cnt - pros_cnt) * 18
+    if pros_cnt == 0 and cons_cnt >= 1:
+        sentiment_delta -= 40
+
+    sentiment_delta += min(pos_keyword_hits * 8, 28)
+    if pros_cnt >= 3 and pros_cnt > cons_cnt and neg_review_cnt == 0:
+        sentiment_delta += 12
+
+    is_positive_ok = (neg_review_cnt == 0) and (pros_cnt >= cons_cnt) and (pros_cnt >= 1 or pos_keyword_hits >= 1)
+    return sentiment_delta, is_positive_ok
+
+
+def is_positively_recommended(product):
+    _, is_positive_ok = evaluate_review_sentiment(product)
+    return is_positive_ok
+
+
 def get_effective_rank_score(product):
     base_score = float(product.get("_quality_score") or 0)
+    sentiment_delta, is_pos = evaluate_review_sentiment(product)
     ad_cnt = int((product.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0))
-    if ad_cnt == 0 and has_trusted_creator(product):
-        return base_score + 18.0
-    return base_score
+    bonus = 8.0 if (ad_cnt == 0 and has_trusted_creator(product) and is_pos) else 0.0
+    return base_score + sentiment_delta + bonus
 
 
 def build_detail_href(pid, chip="전체", only_self=False, kw="", sort_mode="추천순", page=1):
@@ -692,7 +1030,7 @@ def build_detail_href(pid, chip="전체", only_self=False, kw="", sort_mode="추
         params.append(("sort", sort_mode))
     if page and page > 1:
         params.append(("p", str(page)))
-    return "?" + urllib.parse.urlencode(params)
+    return "/?" + urllib.parse.urlencode(params)
 
 
 def sync_home_query_params(chip, only_self, kw, sort_mode, page):
@@ -732,18 +1070,19 @@ def is_authentic_quote(text):
     return True
 
 
-def get_trust_inline_pill(summary):
-    counts = summary.get("purchase_counts") or {}
-    buy_cnt = int(counts.get("직접 구매", 0))
-    ad_cnt = int(counts.get("유료 광고", 0))
-    prov_cnt = int(counts.get("제품 제공", 0))
+def get_primary_video_id(product):
+    rep = get_representative_rec(product)
+    return str((rep or {}).get("video_id") or "")
 
-    if buy_cnt >= 1:
-        return f'<span class="trust-pill trust-pill-self">내돈내산 {buy_cnt}</span>'
-    if ad_cnt == 0 and prov_cnt >= 1:
-        return f'<span class="trust-pill trust-pill-prov">제품제공 {prov_cnt}</span>'
-    if ad_cnt == 0:
-        return '<span class="trust-pill trust-pill-clean">광고 0%</span>'
+
+def get_primary_visual_key(product):
+    video_id = get_primary_video_id(product)
+    if video_id:
+        return f"video:{video_id}"
+    if product.get("image_verified"):
+        image_url = str(product.get("image_url") or "").strip()
+        if image_url:
+            return f"image:{image_url}"
     return ""
 
 
@@ -758,33 +1097,25 @@ def get_latest_published_at(product):
 def arrange_diverse_visuals(items, window=6):
     remaining = list(items)
     result = []
-    recent_vid_sets = []
+    recent_visuals = []
     while remaining:
         picked_idx = 0
         for idx, prod in enumerate(remaining):
-            video_ids = {
-                str(rec.get("video_id") or "").strip()
-                for rec in prod.get("recommendations") or []
-                if str(rec.get("video_id") or "").strip()
-            }
-            if not any(video_ids.intersection(recent) for recent in recent_vid_sets):
+            visual_key = get_primary_visual_key(prod)
+            if not visual_key or visual_key not in recent_visuals:
                 picked_idx = idx
                 break
         chosen = remaining.pop(picked_idx)
         result.append(chosen)
-        video_ids = {
-            str(rec.get("video_id") or "").strip()
-            for rec in chosen.get("recommendations") or []
-            if str(rec.get("video_id") or "").strip()
-        }
-        if video_ids:
-            recent_vid_sets.append(video_ids)
-            if len(recent_vid_sets) > window:
-                recent_vid_sets.pop(0)
+        visual_key = get_primary_visual_key(chosen)
+        if visual_key:
+            recent_visuals.append(visual_key)
+            if len(recent_visuals) > window:
+                recent_visuals.pop(0)
     return result
 
 
-def pick_diverse_top_items(candidates, limit=5):
+def pick_diverse_top_items(candidates, limit=10):
     selected = []
     selected_pids = set()
     used_vids = set()
@@ -827,7 +1158,7 @@ def pick_diverse_top_items(candidates, limit=5):
     return selected
 
 
-def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=None):
+def build_store_card_inner_html(product, nav_state, used_video_ids=None, badge_text=""):
     recs = product["recommendations"]
     raw_pid = str(product.get("product_id") or "").strip()
     detail_href = safe(
@@ -841,80 +1172,87 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=No
         )
     )
     representative = get_representative_rec(product, exclude_video_ids=used_video_ids)
-    if used_video_ids is not None and not product.get("image_verified") and representative and representative.get("video_id"):
+    if used_video_ids is not None and representative and representative.get("video_id"):
         used_video_ids.add(str(representative["video_id"]))
 
     channel_count = product.get("_channel_count") or len({r.get("channel_id") for r in recs if r.get("channel_id")})
     rep_channel = ((representative or {}).get("channel") or {}).get("channel_name") or (
         ((recs[0].get("channel") or {}).get("channel_name") if recs else "") or "유튜버 추천"
     )
-    channel_label = (
-        rep_channel if rep_channel.startswith("@")
-        else f"@{rep_channel}" if rep_channel != "유튜버 추천"
-        else "유튜버 리뷰"
-    )
-    source_label = f"{channel_label} 외 {channel_count - 1}명" if channel_count > 1 else channel_label
-
-    visual_html = build_product_visual_html(product, representative=representative, detail_href=detail_href, is_detail=False)
     summary = product.get("_summary") or recommendation_summary(recs)
-    trust_pill_html = get_trust_inline_pill(summary)
-    rank_html = ""
-    if rank is not None:
-        top_cls = " top1" if rank == 1 else ""
-        rank_html = f'<span class="rank-flag{top_cls}">{rank}</span>'
-
-    reason = next(
-        (str(text).strip() for text in summary.get("reasons") or [] if is_authentic_quote(text)),
+    reason_candidates = (summary.get("reasons") or []) + (summary.get("pros") or [])
+    short_reason = next(
+        (str(text).strip() for text in reason_candidates if is_authentic_quote(text)),
         "",
     )
     disp_cat = map_display_category(product)
-
+    meta = product.get("brand") or disp_cat
+    detail_text = short_reason or rep_channel
+    testimony_badge = "찐템 간증" if has_testimonial_support(product) else "단순 소개"
+    badge_label = f"{badge_text} · {testimony_badge}" if badge_text else testimony_badge
+    badge_html = f'<span class="editorial-badge">{safe(badge_label)}</span>'
+    visual_html = build_product_visual_html(
+        product,
+        representative=representative,
+        is_detail=False,
+        show_video_badge=False,
+    )
     return (
-        f'<div class="thumb-stage">{rank_html}{visual_html}</div>'
-        f'<a class="store-card-link" href="{detail_href}" target="_self" aria-label="{safe(product.get("canonical_name"))} 상세 비교 보기">'
-        '<div class="store-meta-row">'
-        f'<span class="store-brand-line">{safe(product.get("brand"))} · {safe(disp_cat)}</span>'
-        f'{trust_pill_html}'
-        '</div>'
-        f'<div class="store-title">{safe(product.get("canonical_name"))}</div>'
-        f'<p class="store-reason">{safe(reason)}</p>'
-        '<div class="store-foot">'
-        f'<span class="store-channel">▶ {safe(source_label)}</span>'
-        '<span class="store-cta">상세 보기 →</span>'
+        f'<a class="editorial-card" href="{detail_href}" target="_top" '
+        f'aria-label="{safe(product.get("canonical_name"))} 상세 보기">'
+        f'<div class="editorial-thumb">{badge_html}{visual_html}</div>'
+        '<div class="editorial-copy">'
+        f'<p class="editorial-meta">{safe(meta)}</p>'
+        f'<h3 class="editorial-name">{safe(product.get("canonical_name"))}</h3>'
+        f'<p class="editorial-detail">{safe(detail_text)}</p>'
         '</div>'
         '</a>'
     )
 
 
 def render_product_card(product, nav_state, used_video_ids=None):
-    inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_video_ids, rank=None)
-    st.markdown(f'<article class="product-card">{inner}</article>', unsafe_allow_html=True)
+    inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_video_ids)
+    st.markdown(f'<div class="product-card">{inner}</div>', unsafe_allow_html=True)
 
 
-def render_curated_section(title, subtitle, items, nav_state, show_rank=False, grid_cls="top5-grid"):
-    if not items:
-        return
-    st.markdown(
-        '<div class="curated-sec-head">'
-        f'<div class="curated-sec-title">{safe(title)}</div>'
-        f'<div class="curated-sec-sub">{safe(subtitle)}</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+def render_curated_section(title, subtitle, items, nav_state, badge_mode):
     used_vids = set()
     cards_html = []
-    for idx, product in enumerate(arrange_diverse_visuals(items, window=1), start=1):
-        inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_vids, rank=idx if show_rank else None)
-        cards_html.append(f'<article class="rail-card">{inner}</article>')
-    st.markdown(f'<div class="{grid_cls}">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+    for idx, product in enumerate(items, start=1):
+        if badge_mode == "rank":
+            badge_text = f"{idx:02d}"
+        elif badge_mode == "duplicate":
+            badge_text = f'{int(product.get("_channel_count") or 0)}명 추천'
+        else:
+            badge_text = "광고 0%"
+        cards_html.append(
+            '<article class="slide">'
+            + build_store_card_inner_html(
+                product,
+                nav_state=nav_state,
+                used_video_ids=used_vids,
+                badge_text=badge_text,
+            )
+            + '</article>'
+        )
+    render_editorial_carousel(title, subtitle, "".join(cards_html))
 
 
 def render_home():
-    products = [
-        product
-        for product in load_public_catalog()
-        if not has_only_product_provided_recommendations(product)
-    ]
+    products = load_public_catalog()
+    st.markdown(
+        '<div class="coco-masthead">'
+        '<div class="coco-brand-lockup">'
+        '<span class="coco-logo">coco</span>'
+        '<span class="coco-tagline">광고 없이 진짜만 고른 취향 편집숍</span>'
+        '</div>'
+        '<div class="coco-stats">'
+        f'<span class="coco-stat">검증템 {len(products):,}</span>'
+        '<span class="coco-stat">광고 0%</span>'
+        '</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     if "search_kw_input" not in st.session_state:
         st.session_state.search_kw_input = ""
@@ -994,6 +1332,7 @@ def render_home():
         scored_items.sort(
             key=lambda item: (
                 item[0] if clean_kw else 0,
+                1 if is_positively_recommended(item[1]) else 0,
                 int((item[1].get("_summary") or {}).get("purchase_counts", {}).get("직접 구매", 0)),
                 -int((item[1].get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)),
                 get_effective_rank_score(item[1]),
@@ -1032,32 +1371,56 @@ def render_home():
 
     top_self_buy = []
     multi_verified = []
-    cat_top5 = []
+    cat_top10 = []
 
     if is_default_landing:
-        self_buy_pool = [
-            p for p in products
-            if p.get("_has_self_buy") and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
-        ]
-        if len(self_buy_pool) < 5:
-            self_buy_pool = [p for p in products if p.get("_has_self_buy")]
-        top_self_buy = pick_diverse_top_items(self_buy_pool, limit=5)
+        self_buy_pool = sorted(
+            [
+                p for p in products
+                if p.get("_has_self_buy")
+                and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                and is_positively_recommended(p)
+            ],
+            key=lambda p: (get_effective_rank_score(p), int(p.get("_channel_count") or 0)),
+            reverse=True,
+        )
+        top_self_buy = pick_diverse_top_items(self_buy_pool, limit=10)
         top_ids = {str(p.get("product_id")) for p in top_self_buy}
 
-        multi_verified_pool = [
-            p for p in products
-            if str(p.get("product_id")) not in top_ids
-            and int(p.get("_channel_count") or 0) >= 2
-            and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
-        ]
-        multi_verified = pick_diverse_top_items(multi_verified_pool, limit=4)
+        multi_verified_pool = sorted(
+            [
+                p for p in products
+                if str(p.get("product_id")) not in top_ids
+                and int(p.get("_channel_count") or 0) >= 2
+                and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                and is_positively_recommended(p)
+            ],
+            key=lambda p: (int(p.get("_channel_count") or 0), get_effective_rank_score(p)),
+            reverse=True,
+        )
+        multi_verified = pick_diverse_top_items(multi_verified_pool, limit=10)
+        top_ids.update(str(p.get("product_id")) for p in multi_verified)
+        clean_recommendations_pool = sorted(
+            [
+                p for p in products
+                if str(p.get("product_id")) not in top_ids
+                and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+                and int(p.get("_channel_count") or 0) < 2
+                and is_positively_recommended(p)
+            ],
+            key=lambda p: (get_effective_rank_score(p), int(p.get("_channel_count") or 0)),
+            reverse=True,
+        )
+        clean_recommendations = clean_recommendations_pool[:10]
+        top_ids.update(str(p.get("product_id")) for p in clean_recommendations)
 
     elif is_filtered_landing:
         cat_candidates = [item[1] for item in scored_items]
-        if len(cat_candidates) >= 6:
+        if len(cat_candidates) >= 12:
             prioritized_cat = sorted(
                 cat_candidates,
                 key=lambda p: (
+                    1 if is_positively_recommended(p) else 0,
                     1 if (p.get("_has_self_buy") and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0) else 0,
                     1 if (has_trusted_creator(p) and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0) else 0,
                     1 if int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0 else 0,
@@ -1066,14 +1429,16 @@ def render_home():
                 ),
                 reverse=True,
             )
-            cat_top5 = pick_diverse_top_items(prioritized_cat, limit=5)
-            top_ids = {str(p.get("product_id")) for p in cat_top5}
+            cat_top10 = pick_diverse_top_items(prioritized_cat, limit=10)
+            top_ids = {str(p.get("product_id")) for p in cat_top10}
 
     raw_shown = [
         item[1] for item in scored_items
         if str(item[1].get("product_id")) not in top_ids
     ]
-    shown = arrange_diverse_visuals(raw_shown, window=1)
+    shown = raw_shown
+    if current_sort == "추천순":
+        shown = arrange_diverse_visuals(shown, window=6)
 
     page_size = 24
     pages = max(1, (len(shown) + page_size - 1) // page_size)
@@ -1085,39 +1450,42 @@ def render_home():
 
     if is_default_landing:
         render_curated_section(
-            "🔥 실시간 내돈내산 TOP 5",
-            "광고 없이 서로 다른 유튜버가 직접 구매해 극찬한 1~5위",
+            "실시간 내돈내산 TOP 10",
+            "직접 구매해 추천한 상품을 검증 점수순으로 모았어요",
             top_self_buy,
             nav_state=nav_state,
-            show_rank=True,
-            grid_cls="top5-grid",
+            badge_mode="rank",
         )
-        if len(multi_verified) >= 4:
-            render_curated_section(
-                "✨ 광고 0% · 2명 이상 중복 검증템",
-                "서로 다른 채널이 동시에 인정한 실패 없는 선택",
-                multi_verified,
-                nav_state=nav_state,
-                show_rank=False,
-                grid_cls="grid-4",
-            )
-    elif is_filtered_landing and cat_top5:
+        render_curated_section(
+            "광고 0% 순수 추천템",
+            "유료 광고 표시 없이 실제 사용 경험을 바탕으로 추천된 아이템",
+            clean_recommendations,
+            nav_state=nav_state,
+            badge_mode="clean",
+        )
+        render_curated_section(
+            "유튜버 중복 추천템",
+            "서로 다른 채널에서 반복 선택된 상품",
+            multi_verified,
+            nav_state=nav_state,
+            badge_mode="duplicate",
+        )
+    elif is_filtered_landing and cat_top10:
         if current_chip == "전체" and only_self:
-            cat_title = "🔥 실시간 내돈내산 베스트 TOP 5"
-            cat_sub = "유튜버가 직접 사서 써보고 극찬한 핵심 1~5위"
+            cat_title = "🔥 실시간 내돈내산 베스트 TOP 10"
+            cat_sub = "유튜버가 직접 사서 써보고 추천한 핵심 1~10위"
         elif only_self:
-            cat_title = f"🔥 {current_chip} 내돈내산 베스트 TOP 5"
-            cat_sub = f"{current_chip} 분야에서 직접 구매해 극찬한 1~5위"
+            cat_title = f"🔥 {current_chip} 내돈내산 베스트 TOP 10"
+            cat_sub = f"{current_chip} 분야에서 직접 구매해 추천한 1~10위"
         else:
-            cat_title = f"🏆 {current_chip} 실시간 베스트 TOP 5"
-            cat_sub = f"{current_chip} 분야에서 실사용 검증 점수가 가장 높은 1~5위"
+            cat_title = f"🏆 {current_chip} 실시간 베스트 TOP 10"
+            cat_sub = f"{current_chip} 분야에서 실사용 검증 점수가 가장 높은 1~10위"
         render_curated_section(
             cat_title,
             cat_sub,
-            cat_top5,
+            cat_top10,
             nav_state=nav_state,
-            show_rank=True,
-            grid_cls="top5-grid",
+            badge_mode="rank",
         )
 
     scope_label = (
@@ -1127,7 +1495,7 @@ def render_home():
     )
     if is_default_landing:
         grid_title = "더 많은 검증 아이템"
-    elif is_filtered_landing and cat_top5:
+    elif is_filtered_landing and cat_top10:
         grid_title = f"더 많은 {scope_label} 아이템"
     else:
         grid_title = f"{scope_label} 추천 아이템"
@@ -1135,7 +1503,7 @@ def render_home():
     with st.container(key="archive_head_bar"):
         h_left, h_right = st.columns([1.4, 1.6])
         h_left.markdown(
-            f'<div class="curated-sec-title" style="margin:2px 0;">{safe(grid_title)} <span style="color:#78746C">{len(shown):,}</span></div>',
+            f'<div class="curated-sec-title" style="margin:2px 0;">{safe(grid_title)} <span style="color:#D96B8A">{len(shown):,}</span></div>',
             unsafe_allow_html=True,
         )
         with h_right:
@@ -1166,6 +1534,10 @@ def render_home():
     if pages > 1:
         page_nums = get_page_numbers(page, pages)
         with st.container(key="pagination_bar"):
+            st.caption(
+                f"{(page - 1) * page_size + 1:,}–{min(page * page_size, len(shown)):,} / "
+                f"{len(shown):,}개 · 24개씩"
+            )
             p_cols = st.columns(len(page_nums) + 2)
             if p_cols[0].button("‹", key="page_prev", disabled=page <= 1, use_container_width=True):
                 st.session_state.catalog_page = page - 1
