@@ -39,8 +39,6 @@ CATEGORY_OPTIONS = ["전체", "IT·테크", "뷰티·패션", "푸드·리빙", 
 SORT_OPTIONS = ["추천순", "내돈내산순", "중복추천순", "최신리뷰순"]
 
 TRUSTED_CREATOR_KEYWORDS = ("잇섭", "itsub")
-DEFAULT_CORE_ARCHIVE_LIMIT = 60
-
 BEAUTY_FASHION_KEYWORDS = (
     "립틴트", "틴트", "립스틱", "립글로스", "립밤", "블러셔", "하이라이터", "쉐딩",
     "쿠션", "파운데이션", "컨실러", "프라이머", "파우더", "아이섀도우", "섀도우",
@@ -95,9 +93,9 @@ st.markdown(
   gap: 10px 18px !important;
   margin: 2px 0 15px !important;
   padding: 12px 16px !important;
-  border: 1px solid #F3E4E8 !important;
-  border-radius: 13px !important;
-  background: #FCF9F8 !important;
+  border: 1px solid #EAE7E0 !important;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
 }
 .coco-brand-lockup {
   display: flex !important;
@@ -561,11 +559,13 @@ div[data-testid="stTextInput"] input {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 340px;
+  height: 366px;
+  min-height: 366px;
+  justify-content: space-between;
   padding: 10px 10px 15px;
   overflow: hidden;
-  border: 1px solid #E9EAEC;
-  border-radius: 5px;
+  border: 1px solid #EAE7E0;
+  border-radius: 14px;
   background: #FFFFFF;
   color: #191F28 !important;
   text-decoration: none !important;
@@ -604,12 +604,17 @@ div[data-testid="stTextInput"] input {
   z-index: 2;
   top: 9px;
   left: 9px;
-  padding: 5px 8px;
-  border-radius: 2px;
-  background: rgba(25, 31, 40, .9);
-  color: #FFFFFF;
-  font-size: 10px;
+  min-height: 21px;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, .62);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .82);
+  color: #4B4140;
+  font-size: 9px;
   font-weight: 700;
+  line-height: 1.2;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .st-key-product_grid .editorial-copy {
   display: flex;
@@ -628,7 +633,9 @@ div[data-testid="stTextInput"] input {
 }
 .st-key-product_grid .editorial-name {
   display: -webkit-box;
+  height: 44px;
   min-height: 44px;
+  flex: 0 0 44px;
   margin: 0;
   color: #191F28;
   font-size: 15px;
@@ -641,14 +648,23 @@ div[data-testid="stTextInput"] input {
   word-break: keep-all;
 }
 .st-key-product_grid .editorial-detail {
+  display: -webkit-box;
+  min-height: 55px;
+  flex: 0 0 auto;
   margin: 9px 0 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #F6F4EF;
   color: #707780;
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.45;
-  white-space: nowrap;
+  line-height: 1.55;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  word-break: keep-all;
+  box-sizing: border-box;
 }
 
 :root {
@@ -659,10 +675,10 @@ div[data-testid="stTextInput"] input {
   --sub: #5F5052 !important;
   --muted: #8A777B !important;
   --line: #F3E4E8 !important;
-  --canvas: #FCF9F8 !important;
+  --canvas: #F8F7F4 !important;
 }
 html, body, .stApp {
-  background: #FCF9F8 !important;
+  background: #F8F7F4 !important;
   color: #2D2426 !important;
 }
 .block-container {
@@ -716,19 +732,21 @@ html, body, .stApp {
   color: #D96B8A !important;
 }
 .st-key-product_grid .editorial-card {
-  border-color: #F3E4E8 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 6px 20px rgba(219, 112, 147, 0.07) !important;
+  border-color: #EAE7E0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(45, 36, 38, .045) !important;
 }
 .st-key-product_grid .editorial-card:hover {
-  border-color: #E8CAD3 !important;
-  box-shadow: 0 10px 24px rgba(219, 112, 147, 0.13) !important;
+  border-color: #D8D2C7 !important;
+  box-shadow: 0 12px 26px rgba(45, 36, 38, .09) !important;
 }
 .st-key-product_grid .editorial-badge {
-  border: 1px solid #F3E4E8 !important;
+  border: 1px solid rgba(255, 255, 255, .62) !important;
   border-radius: 999px !important;
-  background: #FFF0F4 !important;
-  color: #B85673 !important;
+  background: rgba(255, 255, 255, .82) !important;
+  color: #4B4140 !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 .st-key-product_grid .editorial-meta {
   color: #B85673 !important;
@@ -739,19 +757,16 @@ html, body, .stApp {
 .st-key-product_grid .editorial-detail {
   padding: 8px 10px !important;
   border-radius: 7px !important;
-  background: #FAF5F6 !important;
+  background: #F6F4EF !important;
   color: #725D62 !important;
   white-space: normal !important;
   display: -webkit-box !important;
   -webkit-line-clamp: 2 !important;
   -webkit-box-orient: vertical !important;
-}
-.st-key-product_grid .editorial-detail::before {
-  content: "“" !important;
-  padding-right: 3px !important;
-  color: #D96B8A !important;
-  font-family: "Playfair Display", Georgia, serif !important;
-  font-size: 15px !important;
+  min-height: 55px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.55 !important;
 }
 div[data-testid="stTextInput"] div[data-baseweb="input"],
 div[data-testid="stSelectbox"] div[data-baseweb="select"] {
@@ -1015,7 +1030,7 @@ def build_detail_href(pid, chip="전체", only_self=False, kw="", sort_mode="추
         params.append(("sort", sort_mode))
     if page and page > 1:
         params.append(("p", str(page)))
-    return "?" + urllib.parse.urlencode(params)
+    return "/?" + urllib.parse.urlencode(params)
 
 
 def sync_home_query_params(chip, only_self, kw, sort_mode, page):
@@ -1060,6 +1075,17 @@ def get_primary_video_id(product):
     return str((rep or {}).get("video_id") or "")
 
 
+def get_primary_visual_key(product):
+    video_id = get_primary_video_id(product)
+    if video_id:
+        return f"video:{video_id}"
+    if product.get("image_verified"):
+        image_url = str(product.get("image_url") or "").strip()
+        if image_url:
+            return f"image:{image_url}"
+    return ""
+
+
 def get_latest_published_at(product):
     dates = [
         str((r.get("video") or {}).get("published_at") or "")
@@ -1071,21 +1097,21 @@ def get_latest_published_at(product):
 def arrange_diverse_visuals(items, window=6):
     remaining = list(items)
     result = []
-    recent_vids = []
+    recent_visuals = []
     while remaining:
         picked_idx = 0
         for idx, prod in enumerate(remaining):
-            vid = get_primary_video_id(prod)
-            if not vid or vid not in recent_vids:
+            visual_key = get_primary_visual_key(prod)
+            if not visual_key or visual_key not in recent_visuals:
                 picked_idx = idx
                 break
         chosen = remaining.pop(picked_idx)
         result.append(chosen)
-        c_vid = get_primary_video_id(chosen)
-        if c_vid:
-            recent_vids.append(c_vid)
-            if len(recent_vids) > window:
-                recent_vids.pop(0)
+        visual_key = get_primary_visual_key(chosen)
+        if visual_key:
+            recent_visuals.append(visual_key)
+            if len(recent_visuals) > window:
+                recent_visuals.pop(0)
     return result
 
 
@@ -1146,7 +1172,7 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, badge_t
         )
     )
     representative = get_representative_rec(product, exclude_video_ids=used_video_ids)
-    if used_video_ids is not None and not product.get("image_verified") and representative and representative.get("video_id"):
+    if used_video_ids is not None and representative and representative.get("video_id"):
         used_video_ids.add(str(representative["video_id"]))
 
     channel_count = product.get("_channel_count") or len({r.get("channel_id") for r in recs if r.get("channel_id")})
@@ -1173,7 +1199,6 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, badge_t
     )
     return (
         f'<a class="editorial-card" href="{detail_href}" target="_top" '
-        'onclick="window.parent.location.href=this.href; return false;" '
         f'aria-label="{safe(product.get("canonical_name"))} 상세 보기">'
         f'<div class="editorial-thumb">{badge_html}{visual_html}</div>'
         '<div class="editorial-copy">'
@@ -1411,21 +1436,9 @@ def render_home():
         item[1] for item in scored_items
         if str(item[1].get("product_id")) not in top_ids
     ]
-    is_archive_mode = bool(clean_kw or current_chip != "전체" or only_self)
-    if is_archive_mode:
-        shown = (
-            arrange_diverse_visuals(raw_shown, window=6)
-            if current_sort == "추천순" and not clean_kw
-            else raw_shown
-        )
-    else:
-        core_items = [
-            product for product in raw_shown
-            if int((product.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
-            and is_positively_recommended(product)
-            and get_effective_rank_score(product) >= 40
-        ]
-        shown = core_items[:DEFAULT_CORE_ARCHIVE_LIMIT]
+    shown = raw_shown
+    if current_sort == "추천순":
+        shown = arrange_diverse_visuals(shown, window=6)
 
     page_size = 24
     pages = max(1, (len(shown) + page_size - 1) // page_size)
@@ -1521,6 +1534,10 @@ def render_home():
     if pages > 1:
         page_nums = get_page_numbers(page, pages)
         with st.container(key="pagination_bar"):
+            st.caption(
+                f"{(page - 1) * page_size + 1:,}–{min(page * page_size, len(shown)):,} / "
+                f"{len(shown):,}개 · 24개씩"
+            )
             p_cols = st.columns(len(page_nums) + 2)
             if p_cols[0].button("‹", key="page_prev", disabled=page <= 1, use_container_width=True):
                 st.session_state.catalog_page = page - 1
