@@ -189,6 +189,17 @@ def is_meaningful_point(text):
     return True
 
 
+def has_only_product_provided_recommendations(product):
+    recommendations = product.get("recommendations") or []
+    if not recommendations:
+        return False
+    provided_types = ("제품제공", "협찬", "무상제공", "단순제공", "선물")
+    return all(
+        any(marker in re.sub(r"\s+", "", str(rec.get("purchase_type") or "")) for marker in provided_types)
+        for rec in recommendations
+    )
+
+
 def has_valid_brand_and_model(product):
     brand = str(product.get("brand") or "").strip()
     model = str(product.get("model") or "").strip()

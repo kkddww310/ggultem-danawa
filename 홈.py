@@ -9,9 +9,9 @@ from ui.common import (
     SUPABASE_KEY,
     SUPABASE_URL,
     build_product_visual_html,
-    clean_evidence_text,
     get_page_numbers,
     get_representative_rec,
+    has_only_product_provided_recommendations,
     handle_click_redirect,
     inject_styles,
     is_meaningful_point,
@@ -24,7 +24,7 @@ from ui.common import (
 )
 from ui.detail import render_product_detail
 
-st.set_page_config(page_title="에디션 픽 EDITION PICK · 검증된 리뷰 큐레이션", page_icon="✦", layout="wide")
+st.set_page_config(page_title="coco · 취향 편집숍", page_icon="c", layout="wide")
 
 if str(st.query_params.get("health", "")).strip() == "1":
     st.markdown("OK")
@@ -65,74 +65,57 @@ HOLLOW_QUOTE_RE = re.compile(
 )
 
 CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
-CONCRETE_HOOK_RE = re.compile(r"(\d+|대비|이상|이하|만큼|처럼|없이|유일|최초|종결|역대|비교|차이)")
-
 st.markdown(
     """
 <style>
-/* 상단 브랜드 바 & 슬림 히어로 배너 */
+:root {
+  --brand: #18181B;
+  --brand-dark: #18181B;
+  --soft: #F5F3EF;
+  --ink: #18181B;
+  --sub: #52525B;
+  --muted: #78746C;
+  --line: #EAE7E0;
+  --canvas: #F8F7F4;
+}
+html, body, .stApp {
+  background: #F8F7F4 !important;
+  color: #18181B !important;
+}
+/* 컴팩트 편집숍 헤더 */
 .top-nav {
-  padding: 8px 2px 10px !important;
-  margin-bottom: 2px !important;
-}
-.hero-banner {
-  background: linear-gradient(135deg, #151A23 0%, #222B3B 100%) !important;
-  border: 0 !important;
-  border-radius: 16px !important;
-  padding: 15px 20px !important;
-  margin-bottom: 10px !important;
-  box-shadow: 0 8px 22px rgba(21, 26, 35, 0.10) !important;
   display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
+  align-items: baseline !important;
   justify-content: space-between !important;
-  gap: 10px !important;
+  gap: 8px 16px !important;
+  padding: 5px 2px 10px !important;
+  margin-bottom: 7px !important;
+  border-bottom: 1px solid #EAE7E0 !important;
 }
-.hero-left {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.brand-wrap {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  color: #18181B !important;
+  text-decoration: none !important;
 }
-.hero-kicker {
-  display: inline-block !important;
-  width: fit-content !important;
-  font-size: 10.5px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.04em !important;
-  color: #7DB4FF !important;
-  background: rgba(125, 180, 255, 0.14) !important;
-  padding: 3px 9px !important;
-  border-radius: 999px !important;
-  margin: 0 !important;
+.brand-logo {
+  color: #18181B !important;
+  font-family: Georgia, serif !important;
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.08em !important;
+  line-height: 1 !important;
 }
-.hero-headline {
-  font-size: 19px !important;
-  font-weight: 850 !important;
-  color: #FFFFFF !important;
-  letter-spacing: -0.025em !important;
-  line-height: 1.3 !important;
-  margin: 0 !important;
+.top-sub {
+  color: #78746C !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  letter-spacing: -.01em !important;
 }
-.hero-headline b {
-  color: #7DB4FF !important;
+.st-key-search_kw_input {
+  margin-top: 0 !important;
 }
-.hero-stats {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-  margin: 0 !important;
-}
-.hero-banner .stat-pill {
-  background: rgba(255, 255, 255, 0.09) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  color: #D5DCE6 !important;
-  font-size: 11.5px !important;
-  padding: 4px 10px !important;
-}
-.hero-banner .stat-pill strong {
-  color: #FFFFFF !important;
-}
-
 /* 검색창 & 카테고리 칩 + 내돈내산 교차 필터 토글 바 */
 div[data-testid="stTextInput"] {
   margin-bottom: -4px !important;
@@ -141,6 +124,14 @@ div[data-testid="stTextInput"] input {
   border-radius: 12px !important;
   min-height: 42px !important;
   font-size: 13.5px !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"] {
+  border-color: #EAE7E0 !important;
+  box-shadow: none !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
+  border-color: #A19B91 !important;
+  box-shadow: 0 0 0 2px rgba(120, 116, 108, .10) !important;
 }
 .st-key-chip_bar {
   margin: 4px 0 8px !important;
@@ -170,18 +161,18 @@ div[data-testid="stTextInput"] input {
   white-space: nowrap !important;
 }
 .st-key-chip_bar .stButton > button[kind="primary"] {
-  background: #191F28 !important;
-  border: 1px solid #191F28 !important;
+  background: #18181B !important;
+  border: 1px solid #18181B !important;
   color: #FFFFFF !important;
 }
 .st-key-chip_bar .stButton > button[kind="secondary"] {
   background: #FFFFFF !important;
-  border: 1px solid #E2E6EC !important;
-  color: #4E5968 !important;
+  border: 1px solid #EAE7E0 !important;
+  color: #78746C !important;
 }
 .st-key-chip_bar .stButton > button[kind="secondary"]:hover {
-  border-color: #191F28 !important;
-  color: #191F28 !important;
+  border-color: #18181B !important;
+  color: #18181B !important;
 }
 
 /* 우측 끝 독립 토글(🔥 내돈내산만) 전용 스타일 */
@@ -193,21 +184,21 @@ div[data-testid="stTextInput"] input {
 }
 .st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="primary"],
 .st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="primary"] {
-  background: #146C43 !important;
-  border: 1px solid #146C43 !important;
+  background: #18181B !important;
+  border: 1px solid #18181B !important;
   color: #FFFFFF !important;
-  box-shadow: 0 3px 10px rgba(20, 108, 67, 0.22) !important;
+  box-shadow: none !important;
 }
 .st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="secondary"],
 .st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="secondary"] {
-  background: #F4FBF7 !important;
-  border: 1px solid #B7DEC9 !important;
-  color: #146C43 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #EAE7E0 !important;
+  color: #78746C !important;
 }
 .st-key-chip_bar [data-testid="stColumn"]:last-child .stButton > button[kind="secondary"]:hover,
 .st-key-chip_bar [data-testid="column"]:last-child .stButton > button[kind="secondary"]:hover {
-  background: #E8F5EE !important;
-  border-color: #146C43 !important;
+  background: #F5F3EF !important;
+  border-color: #18181B !important;
 }
 
 /* 아카이브 헤더 + 정렬 탭 바 */
@@ -241,18 +232,28 @@ div[data-testid="stTextInput"] input {
   white-space: nowrap !important;
 }
 .st-key-sort_bar .stButton > button[kind="primary"] {
-  background: #191F28 !important;
-  border: 1px solid #191F28 !important;
+  background: #18181B !important;
+  border: 1px solid #18181B !important;
   color: #FFFFFF !important;
 }
 .st-key-sort_bar .stButton > button[kind="secondary"] {
-  background: #F4F6F9 !important;
+  background: #FFFFFF !important;
   border: 1px solid transparent !important;
-  color: #6B7684 !important;
+  color: #78746C !important;
 }
 .st-key-sort_bar .stButton > button[kind="secondary"]:hover {
-  background: #EAEFF5 !important;
-  color: #191F28 !important;
+  background: #F5F3EF !important;
+  color: #18181B !important;
+}
+.st-key-pagination_bar .stButton > button[kind="primary"] {
+  background: #18181B !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+}
+.st-key-pagination_bar .stButton > button[kind="secondary"] {
+  border-color: #EAE7E0 !important;
+  background: #FFFFFF !important;
+  color: #78746C !important;
 }
 
 /* 섹션 헤더 */
@@ -266,14 +267,14 @@ div[data-testid="stTextInput"] input {
 .curated-sec-title {
   font-size: 17px;
   font-weight: 900;
-  color: #191F28;
+  color: #18181B;
   letter-spacing: -0.025em;
   line-height: 1.25;
 }
 .curated-sec-sub {
   font-size: 12px;
   font-weight: 600;
-  color: #8B95A1;
+  color: #78746C;
 }
 
 /* 5열 TOP 5 그리드 & 4열 중복 검증템 그리드 */
@@ -291,10 +292,10 @@ div[data-testid="stTextInput"] input {
 }
 .rail-card {
   background: #FFFFFF;
-  border: 1px solid #E6E9EF;
-  border-radius: 15px;
+  border: 1px solid #EAE7E0;
+  border-radius: 12px;
   padding: 10px 10px 12px;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+  box-shadow: 0 3px 12px rgba(24, 24, 27, .035);
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   display: flex;
   flex-direction: column;
@@ -302,8 +303,8 @@ div[data-testid="stTextInput"] input {
 }
 .rail-card:hover {
   transform: translateY(-3px);
-  border-color: #C7D2E0;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+  border-color: #D8D3CA;
+  box-shadow: 0 10px 22px rgba(24, 24, 27, .07);
 }
 
 /* 썸네일 스테이지: 원본 썸네일 자막 보존 */
@@ -332,7 +333,7 @@ div[data-testid="stTextInput"] input {
   height: 24px;
   padding: 0 6px;
   border-radius: 7px;
-  background: rgba(25, 31, 40, 0.92);
+  background: rgba(24, 24, 27, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: #FFFFFF;
   font-size: 12px;
@@ -344,7 +345,7 @@ div[data-testid="stTextInput"] input {
   pointer-events: none;
 }
 .rank-flag.top1 {
-  background: #3182F6;
+  background: #18181B;
 }
 
 /* 카드 본문 타이포그래피 & 시선이 꽂히는 체크 포인트 칩 */
@@ -383,21 +384,21 @@ div[data-testid="stTextInput"] input {
   line-height: 1.3;
 }
 .trust-pill-self {
-  background: #E8F5EE;
-  color: #146C43;
+  background: #F2F0EB;
+  color: #5E5A53;
 }
 .trust-pill-clean {
-  background: #F1F4F8;
-  color: #4E5968;
+  background: #F5F3EF;
+  color: #78746C;
 }
 .trust-pill-prov {
-  background: #FFF6DF;
-  color: #8A5A00;
+  background: #F5F3EF;
+  color: #78746C;
 }
 .store-title {
   font-size: 15px;
   font-weight: 900;
-  color: #111827;
+  color: #18181B;
   line-height: 1.34;
   letter-spacing: -0.025em;
   display: -webkit-box;
@@ -408,86 +409,67 @@ div[data-testid="stTextInput"] input {
   margin-bottom: 8px;
 }
 
-/* 핵심 체크 포인트 칩 2단 스택 */
-.hook-chips {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-bottom: 9px;
-}
-.hook-chip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: #F4F7FB;
-  border: 1px solid #E5ECF5;
-  border-radius: 7px;
-  padding: 4px 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #2B3442;
-  line-height: 1.35;
-  min-width: 0;
-}
-.hook-chip-icon {
-  color: #3182F6;
-  font-weight: 900;
-  flex-shrink: 0;
-}
-.hook-chip-txt {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.hook-quote-pill {
-  background: #F6F8FB;
-  border: 1px solid #E6ECF5;
-  border-radius: 8px;
-  padding: 6px 9px;
-  font-size: 11.5px;
-  font-weight: 650;
-  color: #333D4B;
-  line-height: 1.42;
+.store-reason {
   display: -webkit-box;
+  margin: 2px 0 11px;
+  color: #27272A;
+  font-size: 13.5px;
+  font-weight: 450;
+  line-height: 1.55;
+  letter-spacing: -.012em;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-overflow: ellipsis;
   word-break: keep-all;
 }
-
+.store-cta {
+  color: #18181B;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .store-foot {
   margin-top: auto;
   padding-top: 7px;
-  border-top: 1px solid #F1F3F6;
+  border-top: 1px solid #EAE7E0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   font-size: 11px;
   font-weight: 700;
-  color: #6B7684;
+  color: #78746C;
+}
+.trust-pill-self {
+  background: #F2F0EB;
+  color: #5E5A53;
+}
+.trust-pill-clean {
+  background: #F5F3EF;
+  color: #78746C;
+}
+.trust-pill-prov {
+  background: #F5F3EF;
+  color: #78746C;
+}
+.store-brand-line {
+  color: #78746C;
 }
 .store-channel {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
+  color: #78746C;
 }
-.store-cta {
-  color: #3182F6;
-  font-weight: 800;
-  white-space: nowrap;
-  flex-shrink: 0;
+.rank-flag.top1 {
+  background: #18181B;
 }
 
 /* 하단 4열 전체 그리드 카드 */
 .st-key-product_grid .product-card {
   background: #FFFFFF !important;
-  border: 1px solid #E6E9EF !important;
-  border-radius: 15px !important;
+  border: 1px solid #EAE7E0 !important;
+  border-radius: 12px !important;
   padding: 10px 10px 12px !important;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03) !important;
+  box-shadow: 0 3px 12px rgba(24, 24, 27, .035) !important;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
   display: flex !important;
   flex-direction: column !important;
@@ -495,8 +477,8 @@ div[data-testid="stTextInput"] input {
 }
 .st-key-product_grid .product-card:hover {
   transform: translateY(-3px) !important;
-  border-color: #C7D2E0 !important;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
+  border-color: #D8D3CA !important;
+  box-shadow: 0 10px 22px rgba(24, 24, 27, .07) !important;
 }
 
 @media (max-width: 1024px) {
@@ -514,12 +496,6 @@ div[data-testid="stTextInput"] input {
   }
 }
 @media (max-width: 640px) {
-  .hero-banner {
-    padding: 14px 15px !important;
-  }
-  .hero-headline {
-    font-size: 17px !important;
-  }
   .store-title {
     min-height: 0;
   }
@@ -639,18 +615,16 @@ if admin_query and not st.session_state.get("show_admin_bar"):
 st.markdown(
     '<div class="top-nav">'
     '<a class="brand-wrap" href="?" target="_self">'
-    '<span class="brand-logo">✦</span>'
-    '<span class="brand-name">에디션 픽</span>'
-    '<span class="brand-en">EDITION PICK</span>'
+    '<span class="brand-logo">coco</span>'
     '</a>'
-    '<span class="top-sub">광고 없는 실사용 리뷰 큐레이션</span>'
+    '<span class="top-sub">광고 없이 진짜만 고른 취향 편집숍</span>'
     '</div>',
     unsafe_allow_html=True,
 )
 
 if st.session_state.get("show_admin_bar") or st.session_state.page != "home":
     nav = st.columns(4)
-    for column, key, label in zip(nav, ["home", "dashboard", "review", "manage"], ["에디션 홈", "운영 통계", "상품 검수", "상품 관리"]):
+    for column, key, label in zip(nav, ["home", "dashboard", "review", "manage"], ["coco 홈", "운영 통계", "상품 검수", "상품 관리"]):
         if column.button(label, type="primary" if st.session_state.page == key else "secondary", use_container_width=True):
             st.query_params.clear()
             st.session_state.detail_pid = ""
@@ -761,61 +735,6 @@ def get_trust_inline_pill(summary):
     return ""
 
 
-def build_hook_chips_html(product, summary):
-    valid_pros = [p.strip().rstrip(".") for p in (summary.get("pros") or []) if is_authentic_quote(p)]
-    valid_reasons = [r.strip().rstrip(".") for r in (summary.get("reasons") or []) if is_authentic_quote(r)]
-
-    concrete_pros = [p for p in valid_pros if CONCRETE_HOOK_RE.search(p)]
-    other_pros = [p for p in valid_pros if p not in concrete_pros]
-    concrete_reasons = [r for r in valid_reasons if CONCRETE_HOOK_RE.search(r)]
-    other_reasons = [r for r in valid_reasons if r not in concrete_reasons]
-
-    ordered_candidates = concrete_pros + other_pros + concrete_reasons + other_reasons
-    picked_chips = []
-    for cand in ordered_candidates:
-        norm = re.sub(r"\s+", "", cand)
-        if any(norm in re.sub(r"\s+", "", ex) or re.sub(r"\s+", "", ex) in norm for ex in picked_chips):
-            continue
-        picked_chips.append(cand)
-        if len(picked_chips) >= 2:
-            break
-
-    recs = product.get("recommendations") or []
-    valid_quotes = []
-    for r in recs:
-        ev = clean_evidence_text(r.get("evidence"))
-        if len(ev) >= 12 and is_authentic_quote(ev):
-            valid_quotes.append(ev.rstrip("."))
-
-    if len(picked_chips) == 1 and valid_quotes:
-        q_txt = valid_quotes[0]
-        if re.sub(r"\s+", "", picked_chips[0]) not in re.sub(r"\s+", "", q_txt):
-            picked_chips.append(f"“{q_txt}”")
-
-    if picked_chips:
-        chips_html = "".join(
-            f'<div class="hook-chip"><span class="hook-chip-icon">✓</span><span class="hook-chip-txt">{safe(pt)}</span></div>'
-            for pt in picked_chips[:2]
-        )
-        return f'<div class="hook-chips">{chips_html}</div>'
-
-    if valid_quotes:
-        short_q = [q for q in valid_quotes if len(q) <= 62]
-        chosen_q = short_q[0] if short_q else valid_quotes[0]
-        return f'<div class="hook-chips"><div class="hook-quote-pill">“{safe(chosen_q)}”</div></div>'
-
-    return (
-        '<div class="hook-chips">'
-        '<div class="hook-chip"><span class="hook-chip-icon">✓</span><span class="hook-chip-txt">실사용 리뷰 교차 검증 완료</span></div>'
-        '</div>'
-    )
-
-
-def get_primary_video_id(product):
-    rep = get_representative_rec(product)
-    return str((rep or {}).get("video_id") or "")
-
-
 def get_latest_published_at(product):
     dates = [
         str((r.get("video") or {}).get("published_at") or "")
@@ -827,21 +746,29 @@ def get_latest_published_at(product):
 def arrange_diverse_visuals(items, window=6):
     remaining = list(items)
     result = []
-    recent_vids = []
+    recent_vid_sets = []
     while remaining:
         picked_idx = 0
         for idx, prod in enumerate(remaining):
-            vid = get_primary_video_id(prod)
-            if not vid or vid not in recent_vids:
+            video_ids = {
+                str(rec.get("video_id") or "").strip()
+                for rec in prod.get("recommendations") or []
+                if str(rec.get("video_id") or "").strip()
+            }
+            if not any(video_ids.intersection(recent) for recent in recent_vid_sets):
                 picked_idx = idx
                 break
         chosen = remaining.pop(picked_idx)
         result.append(chosen)
-        c_vid = get_primary_video_id(chosen)
-        if c_vid:
-            recent_vids.append(c_vid)
-            if len(recent_vids) > window:
-                recent_vids.pop(0)
+        video_ids = {
+            str(rec.get("video_id") or "").strip()
+            for rec in chosen.get("recommendations") or []
+            if str(rec.get("video_id") or "").strip()
+        }
+        if video_ids:
+            recent_vid_sets.append(video_ids)
+            if len(recent_vid_sets) > window:
+                recent_vid_sets.pop(0)
     return result
 
 
@@ -909,7 +836,12 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=No
     rep_channel = ((representative or {}).get("channel") or {}).get("channel_name") or (
         ((recs[0].get("channel") or {}).get("channel_name") if recs else "") or "유튜버 추천"
     )
-    source_label = f"{rep_channel} 외 {channel_count - 1}명" if channel_count > 1 else rep_channel
+    channel_label = (
+        rep_channel if rep_channel.startswith("@")
+        else f"@{rep_channel}" if rep_channel != "유튜버 추천"
+        else "유튜버 리뷰"
+    )
+    source_label = f"{channel_label} 외 {channel_count - 1}명" if channel_count > 1 else channel_label
 
     visual_html = build_product_visual_html(product, representative=representative, detail_href=detail_href, is_detail=False)
     summary = product.get("_summary") or recommendation_summary(recs)
@@ -919,7 +851,10 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=No
         top_cls = " top1" if rank == 1 else ""
         rank_html = f'<span class="rank-flag{top_cls}">{rank}</span>'
 
-    hook_html = build_hook_chips_html(product, summary)
+    reason = next(
+        (str(text).strip() for text in summary.get("reasons") or [] if is_authentic_quote(text)),
+        "",
+    )
     disp_cat = map_display_category(product)
 
     return (
@@ -930,10 +865,10 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, rank=No
         f'{trust_pill_html}'
         '</div>'
         f'<div class="store-title">{safe(product.get("canonical_name"))}</div>'
-        f'{hook_html}'
+        f'<p class="store-reason">{safe(reason)}</p>'
         '<div class="store-foot">'
         f'<span class="store-channel">▶ {safe(source_label)}</span>'
-        '<span class="store-cta">비교하기 ›</span>'
+        '<span class="store-cta">상세 보기 →</span>'
         '</div>'
         '</a>'
     )
@@ -956,30 +891,18 @@ def render_curated_section(title, subtitle, items, nav_state, show_rank=False, g
     )
     used_vids = set()
     cards_html = []
-    for idx, product in enumerate(items, start=1):
+    for idx, product in enumerate(arrange_diverse_visuals(items, window=1), start=1):
         inner = build_store_card_inner_html(product, nav_state=nav_state, used_video_ids=used_vids, rank=idx if show_rank else None)
         cards_html.append(f'<article class="rail-card">{inner}</article>')
     st.markdown(f'<div class="{grid_cls}">{"".join(cards_html)}</div>', unsafe_allow_html=True)
 
 
 def render_home():
-    products = load_public_catalog()
-    channel_ids = {r.get("channel_id") for p in products for r in p["recommendations"] if r.get("channel_id")}
-    video_ids = {r.get("video_id") for p in products for r in p["recommendations"] if r.get("video_id")}
-    st.markdown(
-        '<div class="hero-banner">'
-        '<div class="hero-left">'
-        '<div class="hero-kicker">NO-AD REVIEW ARCHIVE · 실사용 교차 검증</div>'
-        f'<div class="hero-headline">유튜버들이 직접 검증한 추천 아이템 <b>{len(products):,}개</b></div>'
-        '</div>'
-        '<div class="hero-stats">'
-        f'<span class="stat-pill">분석 채널 <strong>{len(channel_ids):,}개</strong></span>'
-        f'<span class="stat-pill">근거 영상 <strong>{len(video_ids):,}개</strong></span>'
-        '<span class="stat-pill">내돈내산 우선 랭킹</span>'
-        '</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    products = [
+        product
+        for product in load_public_catalog()
+        if not has_only_product_provided_recommendations(product)
+    ]
 
     if "search_kw_input" not in st.session_state:
         st.session_state.search_kw_input = ""
@@ -1138,7 +1061,7 @@ def render_home():
         item[1] for item in scored_items
         if str(item[1].get("product_id")) not in top_ids
     ]
-    shown = arrange_diverse_visuals(raw_shown, window=6) if current_sort == "추천순" and not clean_kw else raw_shown
+    shown = arrange_diverse_visuals(raw_shown, window=1)
 
     page_size = 24
     pages = max(1, (len(shown) + page_size - 1) // page_size)
@@ -1200,7 +1123,7 @@ def render_home():
     with st.container(key="archive_head_bar"):
         h_left, h_right = st.columns([1.4, 1.6])
         h_left.markdown(
-            f'<div class="curated-sec-title" style="margin:2px 0;">{safe(grid_title)} <span style="color:#3182F6">{len(shown):,}</span></div>',
+            f'<div class="curated-sec-title" style="margin:2px 0;">{safe(grid_title)} <span style="color:#78746C">{len(shown):,}</span></div>',
             unsafe_allow_html=True,
         )
         with h_right:
