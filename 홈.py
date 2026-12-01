@@ -13,6 +13,7 @@ from ui.common import (
     clean_evidence_text,
     get_page_numbers,
     get_representative_rec,
+    has_testimonial_support,
     handle_click_redirect,
     inject_styles,
     is_meaningful_point,
@@ -38,6 +39,7 @@ CATEGORY_OPTIONS = ["전체", "IT·테크", "뷰티·패션", "푸드·리빙", 
 SORT_OPTIONS = ["추천순", "내돈내산순", "중복추천순", "최신리뷰순"]
 
 TRUSTED_CREATOR_KEYWORDS = ("잇섭", "itsub")
+DEFAULT_CORE_ARCHIVE_LIMIT = 60
 
 BEAUTY_FASHION_KEYWORDS = (
     "립틴트", "틴트", "립스틱", "립글로스", "립밤", "블러셔", "하이라이터", "쉐딩",
@@ -1160,7 +1162,9 @@ def build_store_card_inner_html(product, nav_state, used_video_ids=None, badge_t
     disp_cat = map_display_category(product)
     meta = product.get("brand") or disp_cat
     detail_text = short_reason or rep_channel
-    badge_html = f'<span class="editorial-badge">{safe(badge_text)}</span>' if badge_text else ""
+    testimony_badge = "찐템 간증" if has_testimonial_support(product) else "단순 소개"
+    badge_label = f"{badge_text} · {testimony_badge}" if badge_text else testimony_badge
+    badge_html = f'<span class="editorial-badge">{safe(badge_label)}</span>'
     visual_html = build_product_visual_html(
         product,
         representative=representative,
@@ -1355,16 +1359,6 @@ def render_home():
             key=lambda p: (get_effective_rank_score(p), int(p.get("_channel_count") or 0)),
             reverse=True,
         )
-        if len(self_buy_pool) < 10:
-            extra_self = sorted(
-                [
-                    p for p in products
-                    if p.get("_has_self_buy") and p not in self_buy_pool
-                ],
-                key=lambda p: (1 if is_positively_recommended(p) else 0, get_effective_rank_score(p)),
-                reverse=True,
-            )
-            self_buy_pool.extend(extra_self)
         top_self_buy = pick_diverse_top_items(self_buy_pool, limit=10)
         top_ids = {str(p.get("product_id")) for p in top_self_buy}
 
@@ -1379,19 +1373,6 @@ def render_home():
             key=lambda p: (int(p.get("_channel_count") or 0), get_effective_rank_score(p)),
             reverse=True,
         )
-        if len(multi_verified_pool) < 10:
-            extra_multi = sorted(
-                [
-                    p for p in products
-                    if str(p.get("product_id")) not in top_ids
-                    and int(p.get("_channel_count") or 0) >= 2
-                    and int((p.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
-                    and p not in multi_verified_pool
-                ],
-                key=lambda p: (1 if is_positively_recommended(p) else 0, get_effective_rank_score(p)),
-                reverse=True,
-            )
-            multi_verified_pool.extend(extra_multi)
         multi_verified = pick_diverse_top_items(multi_verified_pool, limit=10)
         top_ids.update(str(p.get("product_id")) for p in multi_verified)
         clean_recommendations_pool = sorted(
@@ -1430,7 +1411,21 @@ def render_home():
         item[1] for item in scored_items
         if str(item[1].get("product_id")) not in top_ids
     ]
-    shown = arrange_diverse_visuals(raw_shown, window=6) if current_sort == "추천순" and not clean_kw else raw_shown
+    is_archive_mode = bool(clean_kw or current_chip != "전체" or only_self)
+    if is_archive_mode:
+        shown = (
+            arrange_diverse_visuals(raw_shown, window=6)
+            if current_sort == "추천순" and not clean_kw
+            else raw_shown
+        )
+    else:
+        core_items = [
+            product for product in raw_shown
+            if int((product.get("_summary") or {}).get("purchase_counts", {}).get("유료 광고", 0)) == 0
+            and is_positively_recommended(product)
+            and get_effective_rank_score(product) >= 40
+        ]
+        shown = core_items[:DEFAULT_CORE_ARCHIVE_LIMIT]
 
     page_size = 24
     pages = max(1, (len(shown) + page_size - 1) // page_size)

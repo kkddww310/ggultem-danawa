@@ -202,6 +202,47 @@ class ExtractProductsTests(unittest.TestCase):
         self.assertEqual(result, ("no_product", 0))
         self.assertEqual(patch_video.call_args.args[1]["analysis_status"], "no_product")
 
+    @patch.object(extract_products, "sb_patch")
+    @patch.object(extract_products, "find_or_create_product")
+    @patch.object(extract_products, "call_openrouter_extract", return_value={
+        "is_sponsored": False,
+        "products": [
+            {
+                "brand": "예시브랜드",
+                "canonical_name": "예시브랜드 라이너",
+                "model": "라이너",
+                "reason": "LOOK5 상의로 소개",
+                "pros": [],
+                "evidence": "",
+            },
+            {
+                "brand": "예시브랜드",
+                "canonical_name": "예시브랜드 쿠션",
+                "model": "쿠션",
+                "reason": "사용감이 좋습니다",
+                "pros": [],
+                "evidence": "제품은 무상제공을 받았습니다.",
+            },
+        ],
+    })
+    def test_bad_or_fact_only_recommendations_are_not_saved(
+        self, _call_model, find_product, patch_video
+    ):
+        result = extract_products.process_video(
+            {
+                "video_id": "video-filtered",
+                "title": "상품 리뷰",
+                "description": "상품에 대한 리뷰 설명입니다.",
+            },
+            {},
+            {},
+            {},
+        )
+
+        self.assertEqual(result, ("no_product", 0))
+        find_product.assert_not_called()
+        self.assertEqual(patch_video.call_args.args[1]["analysis_status"], "no_product")
+
     @patch.object(extract_products, "fetch_target_videos", return_value=[])
     def test_limit_argument_is_passed_to_queue_fetch(self, fetch_videos):
         with (

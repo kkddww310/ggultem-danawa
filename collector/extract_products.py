@@ -7,6 +7,8 @@ import time
 
 import requests
 
+from collector.recommendation_quality import is_bad_recommendation
+
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
@@ -396,10 +398,12 @@ def call_openrouter_extract(title, description, comments=""):
    - "제품 제공" (단순 선물, 협찬, 제품 제공 언급 시)
    - "유료 광고" (유료 광고 포함 표기, 브랜디드 광고 시)
    - "확인되지 않음" (명확한 언급이 없을 때)
-10. reason: 영상에서 언급된 핵심 장점/추천 사유를 반드시 한 줄, 35자 이내로 작성하세요. ("~에서 소개된 제품" 같은 문구 금지)
-11. pros는 영상에서 실제로 언급된 장점 중 핵심 2개까지만, cons는 실제로 언급된 단점·혹평만 작성하세요. 언급이 없으면 빈 배열 []로 두세요.
-12. evidence: 유튜버의 실제 사용 소감이나 핵심 평가가 드러나는 발언 인용 또는 요약 1~2문장(URL 제외).
-13. confidence: 상품 식별 및 추천 근거의 명확성 (0.0 ~ 1.0).
+10. reason: 공백 포함 35자 이내의 새 한줄평을 작성하세요. 기존 문장을 복사하거나 어순만 바꾸지 말고, 매거진 에디터의 시크하고 간결한 문장에 찐사용자의 결정적 한 방을 더하세요. 가격 대비 반전 스펙, 고가 브랜드보다 나은 점, 실제로 해결한 불편 중 원문에서 확인되는 사실만 골라 구체적으로 쓰세요. "~분께 추천합니다", "~에 적합합니다", "~에서 소개된 제품" 같은 쇼핑몰 안내 문구는 금지합니다.
+11. reason에는 입력 문장을 재사용하지 말고, 사실 근거가 부족하면 억지로 카피를 만들지 말고 상품을 제외하세요. 효과·가격·비교 우위를 지어내거나 과장하지 마세요.
+12. pros는 영상에서 실제로 언급된 장점 중 핵심 2개까지만, cons는 실제로 언급된 단점·혹평만 작성하세요. 언급이 없으면 빈 배열 []로 두세요.
+13. 협찬·유료광고·무상제공·노출 의무, 비추천·비추, 더 저렴한 상품 비교뿐인 부정 근거, "추천 이유 없음", "제목과 설명에" 또는 "직접 명시되어 있어 확정 가능"처럼 근거 없는 문구는 추천 근거로 저장하지 마세요. pros가 비어 있고 "LOOK5 상의로 소개", "직접 구매한 라이너"처럼 착장·구매 사실만 있으면 제외하세요.
+14. evidence: 유튜버의 실제 사용 소감이나 핵심 평가가 드러나는 발언 인용 또는 요약 1~2문장(URL 제외).
+15. confidence: 상품 식별 및 추천 근거의 명확성 (0.0 ~ 1.0).
 
 반드시 아래 JSON 형식만 출력하세요:
 {{
@@ -731,6 +735,9 @@ def process_video(video, by_norm, by_brand_model, existing_recs):
         evidence = clean_sentence(item.get("evidence"), max_len=260)
         if not is_meaningful_point(evidence):
             evidence = ""
+
+        if is_bad_recommendation(reason=reason, evidence=evidence, pros=pros):
+            continue
 
         # 실사용 장단점이나 추천 근거가 전혀 없는 단순 언급 상품 제외
         if not pros and not cons and not reason:

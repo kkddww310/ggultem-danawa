@@ -3,7 +3,11 @@ import json
 import re
 from collections import Counter
 
-MAX_CURATED_PRODUCTS = 500
+from collector.recommendation_quality import (
+    is_bad_recommendation,
+    is_simple_outfit_or_purchase_fact,
+)
+
 AUTO_APPROVE_MIN_SCORE = 80
 TRUSTED_CREATOR_KEYWORDS = ("잇섭", "itsub")
 
@@ -199,6 +203,39 @@ def is_meaningful_point(text):
     if HOLLOW_COPY_REGEX.search(cleaned):
         return False
     return True
+
+
+def has_testimonial_support(product):
+    for recommendation in product.get("recommendations") or []:
+        if is_bad_recommendation(
+            reason=recommendation.get("reason"),
+            evidence=recommendation.get("evidence"),
+            pros=recommendation.get("pros"),
+        ):
+            continue
+        pros = recommendation.get("pros") or []
+        if any(
+            is_meaningful_point(point)
+            and len(str(point).strip()) >= 6
+            and not is_simple_outfit_or_purchase_fact(point)
+            for point in pros
+        ):
+            return True
+
+        for value in (recommendation.get("reason"), recommendation.get("evidence")):
+            text = clean_evidence_text(value)
+            if (
+                len(text) >= 18
+                and is_meaningful_point(text)
+                and not is_simple_outfit_or_purchase_fact(text)
+                and not HOLLOW_COPY_REGEX.search(text)
+                and not any(
+                    phrase in text
+                    for phrase in ("추천합니다", "추천해요", "적합합니다", "적합해요", "추천드려요")
+                )
+            ):
+                return True
+    return False
 
 
 def has_valid_brand_and_model(product):
@@ -461,6 +498,10 @@ def score_product_search(product, query):
         str(product.get("category") or ""),
         " ".join(
             str((r.get("channel") or {}).get("channel_name") or "")
+            for r in (product.get("recommendations") or [])
+        ),
+        " ".join(
+            str((r.get("video") or {}).get("title") or "")
             for r in (product.get("recommendations") or [])
         ),
     ]).lower()

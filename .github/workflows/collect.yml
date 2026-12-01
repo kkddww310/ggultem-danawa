@@ -28,6 +28,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
       MIN_SUBSCRIBERS: "100000"
       DISCOVERY_QUERY_LIMIT: "25"
@@ -56,3 +57,6 @@ jobs:
 
       - name: Extract verified products
         run: python -u -m collector.extract_products --limit "${{ inputs.extract_limit || 10 }}"
+
+      - name: Polish and clean product catalog
+        run: python scripts/polish_coco_items.py --limit 100 --apply
