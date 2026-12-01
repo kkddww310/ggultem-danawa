@@ -238,20 +238,20 @@ def _attach_recommendations(products, recs):
 
 @st.cache_data(ttl=300, show_spinner=False)
 def load_public_catalog():
-    """홈 목록 전용 경량 데이터 로더 (자격 필터 + 점수제 상위 500개 압축)."""
+    """홈 목록 전용 데이터 로더 (자격 필터를 통과한 공개 상품 최대 5,000개)."""
     try:
         products = api_get_all(
             "products",
             "product_id,canonical_name,brand,model,category,search_keyword,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,identification_score,created_at",
             {"review_status": "eq.approved", "is_visible": "eq.true", "order": "created_at.desc"},
-            max_rows=3000,
+            max_rows=5000,
         )
     except Exception:
         products = api_get_all(
             "products",
             "product_id,canonical_name,brand,model,category,search_keyword,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,created_at",
             {"review_status": "eq.approved", "is_visible": "eq.true", "order": "created_at.desc"},
-            max_rows=3000,
+            max_rows=5000,
         )
     recs = api_get_all(
         "recommendations",

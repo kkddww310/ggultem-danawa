@@ -3,7 +3,7 @@ import json
 import re
 from collections import Counter
 
-MAX_CURATED_PRODUCTS = 500
+MAX_CURATED_PRODUCTS = 5000
 AUTO_APPROVE_MIN_SCORE = 80
 TRUSTED_CREATOR_KEYWORDS = ("잇섭", "itsub")
 
@@ -193,7 +193,7 @@ def has_only_product_provided_recommendations(product):
     recommendations = product.get("recommendations") or []
     if not recommendations:
         return False
-    provided_types = ("제품제공", "협찬", "무상제공", "단순제공", "선물")
+    provided_types = ("제품제공", "유료광고", "협찬", "무상제공", "단순제공", "선물")
     return all(
         any(marker in re.sub(r"\s+", "", str(rec.get("purchase_type") or "")) for marker in provided_types)
         for rec in recommendations

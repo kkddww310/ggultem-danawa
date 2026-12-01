@@ -100,12 +100,18 @@ html, body, .stApp {
   text-decoration: none !important;
 }
 .brand-logo {
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   color: #18181B !important;
   font-family: Georgia, serif !important;
   font-size: 30px !important;
   font-weight: 700 !important;
   letter-spacing: -.08em !important;
   line-height: 1 !important;
+  box-shadow: none !important;
 }
 .top-sub {
   color: #78746C !important;
@@ -457,6 +463,12 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
   color: #78746C;
 }
 .store-channel {
+  display: block;
+  min-width: 0;
+  max-width: 68%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #78746C;
 }
 .rank-flag.top1 {
