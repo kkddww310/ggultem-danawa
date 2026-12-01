@@ -9,7 +9,7 @@ on:
     - cron: "10 2,6,10,14,18,22 * * *"
 
 concurrency:
-  group: youtube-product-pipeline
+  group: analyze-youtube-products
   cancel-in-progress: false
 
 jobs:
@@ -23,6 +23,9 @@ jobs:
 
       # OpenRouter 상품 분석
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+
+      # Gemini 무료 폴백 상품 분석
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
       # Supabase 조회·저장
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

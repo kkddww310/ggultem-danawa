@@ -112,7 +112,7 @@ def inject_detail_overrides():
   margin: 0 !important;
   font-size: 12.5px !important;
   font-weight: 700 !important;
-  color: #8A777B !important;
+  color: #8B95A1 !important;
 }
 
 .detail-top-grid {
@@ -145,7 +145,7 @@ def inject_detail_overrides():
   border-radius: 13px;
   overflow: hidden;
   border: 1px solid #EDF0F5;
-  background: #FCF9F8;
+  background: #F8FAFC;
 }
 .detail-visual-stage .video-thumbnail-wrap,
 .detail-visual-stage .product-placeholder {
@@ -166,12 +166,12 @@ def inject_detail_overrides():
 .detail-brand-line {
   font-size: 12px !important;
   font-weight: 800 !important;
-  color: #D96B8A !important;
+  color: #3182F6 !important;
 }
 .detail-title {
   font-size: 22px !important;
   font-weight: 900 !important;
-  color: #2D2426 !important;
+  color: #191F28 !important;
   line-height: 1.3 !important;
   letter-spacing: -0.025em !important;
   margin: 0 !important;
@@ -206,7 +206,7 @@ def inject_detail_overrides():
   background: #F4F7FC !important;
 }
 .danawa-go-btn {
-  background: #2D2426 !important;
+  background: #191F28 !important;
   color: #FFFFFF !important;
   border-radius: 10px !important;
   padding: 8px 13px !important;
@@ -215,7 +215,7 @@ def inject_detail_overrides():
   white-space: nowrap !important;
 }
 .danawa-go-btn:hover {
-  background: #D96B8A !important;
+  background: #3182F6 !important;
 }
 
 .quote-highlight-grid {
@@ -227,7 +227,7 @@ def inject_detail_overrides():
 .quote-highlight-card {
   background: #F7F9FC;
   border: 1px solid #E6ECF5;
-  border-left: 3.5px solid #D96B8A;
+  border-left: 3.5px solid #3182F6;
   border-radius: 12px;
   padding: 13px 15px;
   display: flex;
@@ -238,7 +238,7 @@ def inject_detail_overrides():
 .quote-highlight-body {
   font-size: 13.5px;
   font-weight: 700;
-  color: #2D2426;
+  color: #191F28;
   line-height: 1.5;
   word-break: keep-all;
 }
@@ -249,10 +249,10 @@ def inject_detail_overrides():
   gap: 8px;
   font-size: 11.5px;
   font-weight: 700;
-  color: #8A777B;
+  color: #6B7684;
 }
 .quote-video-link {
-  color: #D96B8A !important;
+  color: #3182F6 !important;
   text-decoration: none !important;
   font-weight: 800;
   white-space: nowrap;
@@ -310,7 +310,7 @@ def inject_detail_overrides():
 .rel-brand-line {
   font-size: 11px;
   font-weight: 750;
-  color: #8A777B;
+  color: #8B95A1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -366,7 +366,7 @@ def inject_detail_overrides():
   min-width: 0;
 }
 .rel-hook-icon {
-  color: #D96B8A;
+  color: #3182F6;
   font-weight: 900;
   flex-shrink: 0;
 }
@@ -385,10 +385,10 @@ def inject_detail_overrides():
   justify-content: space-between;
   font-size: 11px;
   font-weight: 700;
-  color: #8A777B;
+  color: #6B7684;
 }
 .rel-cta {
-  color: #D96B8A;
+  color: #3182F6;
   font-weight: 800;
 }
 
@@ -512,7 +512,7 @@ def render_product_detail(pid):
             <div style="display:flex;justify-content:flex-end;margin:0;padding:0;">
               <button id="copy-share-btn" style="
                 height:38px;padding:0 14px;border-radius:10px;
-                border:1px solid #F3E4E8;background:#FFFFFF;color:#2D2426;
+                border:1px solid #DCE2EC;background:#FFFFFF;color:#191F28;
                 font-size:12.5px;font-weight:800;cursor:pointer;
                 font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif;
               ">🔗 링크 복사</button>
@@ -524,12 +524,12 @@ def render_product_detail(pid):
                   const url = window.parent.location.href;
                   await navigator.clipboard.writeText(url);
                   btn.textContent = '✓ 복사 완료!';
-                  btn.style.background = '#2D2426';
+                  btn.style.background = '#191F28';
                   btn.style.color = '#FFFFFF';
                   setTimeout(() => {
                     btn.textContent = '🔗 링크 복사';
                     btn.style.background = '#FFFFFF';
-                    btn.style.color = '#2D2426';
+                    btn.style.color = '#191F28';
                   }, 1800);
                 } catch (e) {
                   btn.textContent = '주소창 복사';
@@ -555,7 +555,7 @@ def render_product_detail(pid):
     disp_category = _map_display_category(product)
 
     st.markdown(
-        f'<div class="detail-nav-row"><div class="detail-breadcrumb">coco &gt; {safe(disp_category)} &gt; {safe(product.get("brand"))}</div></div>',
+        f'<div class="detail-nav-row"><div class="detail-breadcrumb">에디션 픽 &gt; {safe(disp_category)} &gt; {safe(product.get("brand"))}</div></div>',
         unsafe_allow_html=True,
     )
 

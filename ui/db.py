@@ -6,9 +6,9 @@ import requests
 import streamlit as st
 
 from ui.scoring import (
+    MAX_CURATED_PRODUCTS,
     compute_curation_score,
     has_partner_deal,
-    is_bad_recommendation,
     parse_extra_partner_links,
     passes_quality_gate,
     recommendation_summary,
@@ -197,14 +197,6 @@ def handle_click_redirect():
 
 
 def _attach_recommendations(products, recs):
-    recs = [
-        rec for rec in recs
-        if not is_bad_recommendation(
-            reason=rec.get("reason"),
-            evidence=rec.get("evidence"),
-            pros=rec.get("pros"),
-        )
-    ]
     video_ids = [r.get("video_id") for r in recs if r.get("video_id")]
     channel_ids = [r.get("channel_id") for r in recs if r.get("channel_id")]
     videos = fetch_by_ids("videos", "video_id,title,view_count,published_at", "video_id", video_ids)
@@ -244,27 +236,35 @@ def _attach_recommendations(products, recs):
     return enriched
 
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def load_public_catalog():
-    """홈 큐레이션과 검색 아카이브에 사용할 공개 상품 전체를 불러온다."""
-    products = api_get_all(
-        "products",
-        "product_id,canonical_name,brand,model,category,search_keyword,identity_score,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,created_at",
-        {"review_status": "eq.approved", "is_visible": "eq.true", "order": "created_at.desc"},
-        max_rows=3000,
-    )
+    """홈 목록 전용 경량 데이터 로더 (자격 필터 + 점수제 상위 500개 압축)."""
+    try:
+        products = api_get_all(
+            "products",
+            "product_id,canonical_name,brand,model,category,search_keyword,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,identification_score,created_at",
+            {"review_status": "eq.approved", "is_visible": "eq.true", "order": "created_at.desc"},
+            max_rows=3000,
+        )
+    except Exception:
+        products = api_get_all(
+            "products",
+            "product_id,canonical_name,brand,model,category,search_keyword,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,created_at",
+            {"review_status": "eq.approved", "is_visible": "eq.true", "order": "created_at.desc"},
+            max_rows=3000,
+        )
     recs = api_get_all(
         "recommendations",
-        "recommendation_id,product_id,video_id,channel_id,reason,pros,cons,evidence,confidence,purchase_type",
+        "recommendation_id,product_id,video_id,channel_id,reason,pros,cons,confidence,purchase_type",
         {"order": "created_at.desc"},
         max_rows=10000,
     )
     all_items = _attach_recommendations(products, recs)
     qualified = [p for p in all_items if passes_quality_gate(p)]
-    return qualified
+    return qualified[:MAX_CURATED_PRODUCTS]
 
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def load_product_detail_recs(product_id):
     """상세 페이지 진입 시에만 해당 상품의 원문 근거(evidence) 포함 리뷰 조회."""
     pid = str(product_id or "").strip()
@@ -275,14 +275,6 @@ def load_product_detail_recs(product_id):
         "recommendation_id,product_id,video_id,channel_id,reason,pros,cons,evidence,confidence,purchase_type,created_at",
         {"product_id": f"eq.{pid}", "order": "created_at.desc", "limit": "200"},
     )
-    recs = [
-        rec for rec in recs
-        if not is_bad_recommendation(
-            reason=rec.get("reason"),
-            evidence=rec.get("evidence"),
-            pros=rec.get("pros"),
-        )
-    ]
     video_ids = [r.get("video_id") for r in recs if r.get("video_id")]
     channel_ids = [r.get("channel_id") for r in recs if r.get("channel_id")]
     videos = fetch_by_ids("videos", "video_id,title,view_count,published_at", "video_id", video_ids)
@@ -303,7 +295,7 @@ def load_public_data():
     """관리자 화면 호환용 전체 데이터 로더."""
     products = api_get_all(
         "products",
-        "product_id,canonical_name,brand,model,category,search_keyword,identity_score,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,image_checked_at,image_note,created_at",
+        "product_id,canonical_name,brand,model,category,search_keyword,coupang_url,affiliate_verified,affiliate_note,image_url,image_source,image_verified,image_checked_at,image_note,created_at",
         {"review_status": "eq.approved", "is_visible": "eq.true", "order": "created_at.desc"},
         max_rows=3000,
     )

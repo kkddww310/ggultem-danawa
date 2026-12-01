@@ -1,18 +1,11 @@
-# 영상 수집 및 상품 추출
+# 설치 후 첫 실행
 
-GitHub Actions의 `Collect YouTube channels and videos` 워크플로는 채널 발견,
-최근 영상 동기화, 후보 점수화 후 OpenRouter 상품 추출까지 실행합니다.
-워크플로 입력 `extract_limit`은 수동 실행 시 기본 10개입니다. 예약 실행도 매 회
-최대 10개를 처리합니다.
+1. 저장소 루트에 `collector` 폴더와 `.github/workflows/collect.yml`을 업로드합니다.
+2. 기존 `requirements.txt`를 이 폴더의 파일로 교체합니다.
+3. GitHub 저장소의 Actions 탭을 엽니다.
+4. `Collect YouTube channels and videos`를 선택합니다.
+5. `Run workflow`를 눌러 수동 테스트합니다.
+6. 성공 후 Supabase의 channels와 videos 테이블에서 행이 생성됐는지 확인합니다.
 
-필요한 GitHub Actions secrets: `YOUTUBE_API_KEY`, `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`, `OPENROUTER_API_KEY`.
-
-로컬에서 대기 영상 5개만 샘플 추출하려면 저장소 루트에서 환경변수를 설정한 뒤 실행합니다:
-
-```bash
-python -m collector.extract_products --limit 5
-```
-
-수동 실행에서는 `extract_limit`을 조정할 수 있습니다. 추출 결과는 승인·공개 상태와
-추천 근거를 충족할 때 홈 목록에 표시되며, 홈 카탈로그 캐시는 60초입니다.
+현재 1차 버전은 채널 발견, 구독자 100만 필터, 최근 영상 동기화, 상품 영상 후보 점수화까지 수행합니다.
+OpenRouter 상품 추출 및 새 Streamlit 홈 화면 연결은 이 테스트가 성공한 다음 단계입니다.

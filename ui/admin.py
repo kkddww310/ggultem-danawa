@@ -30,7 +30,6 @@ VIDEO_STATUS_KEYS = [
     "no_product",
     "rejected_generic",
     "skipped_non_product",
-    "skipped_sponsored",
     "ai_error",
 ]
 

@@ -3,11 +3,7 @@ import json
 import re
 from collections import Counter
 
-from collector.recommendation_quality import (
-    is_bad_recommendation,
-    is_simple_outfit_or_purchase_fact,
-)
-
+MAX_CURATED_PRODUCTS = 500
 AUTO_APPROVE_MIN_SCORE = 80
 TRUSTED_CREATOR_KEYWORDS = ("잇섭", "itsub")
 
@@ -38,19 +34,6 @@ INVALID_POINT_PATTERNS = (
     "정보가 없음", "확인되지 않", "알 수 없", "단점 없음", "장점 없음",
     "해당 없음", "내용 없음", "특이사항 없음",
 )
-NEGATIVE_REVIEW_PATTERNS = (
-    "안 팔", "팔리지 않", "인기가 없", "후회", "비추천", "비추",
-    "사지 마", "사지마", "구매 비추", "구매하지 마", "추천하지 않", "추천 안",
-    "비싸기만", "돈 아깝", "아깝다", "실망", "최악", "결함", "불량",
-    "환불", "반품", "중고로 팔", "방출", "처분", "글쎄", "애매",
-    "별로", "단점이 크", "아쉬움이 크", "비추천템",
-)
-POSITIVE_RECOMMEND_PATTERNS = (
-    "강추", "인생템", "추천템", "필수템", "잘 샀", "잘산",
-    "재구매", "정착", "만족", "극찬", "최고", "갓성비",
-    "혜자", "꿀템", "대만족", "완벽", "압도적", "독보적",
-    "추천합니다", "추천해요", "추천드려요", "꼭 사", "무조건",
-)
 GENERIC_BRAND_KEYS = {
     "대기업", "중소기업", "가성비", "추천템", "인기템", "꿀템", "필수템",
     "기타", "미상", "알수없음", "무명", "브랜드", "제품", "상품",
@@ -72,6 +55,7 @@ SEARCH_SYNONYMS = {
     "신발": ["스니커즈", "운동화", "로퍼", "부츠", "구두", "슬리퍼", "샌들", "shoes", "sneakers"],
 }
 
+# 전 카테고리 세부 품목군 매칭 테이블 (상세페이지 연관 추천템 정확도 향상용)
 ITEM_GROUPS = (
     ("음향기기", ("헤드폰", "헤드셋", "이어폰", "버즈", "에어팟", "스피커", "사운드바", "앰프", "dac", "이어팁", "headphone", "headset", "earbuds", "earphone", "speaker")),
     ("태블릿", ("태블릿", "아이패드", "갤럭시탭", "울트라패드", "미니패드", "패드", "ipad", "tablet", "pad")),
@@ -155,7 +139,7 @@ MALL_META = {
     },
 }
 AFFILIATE_DISCLOSURE = (
-    "coco는 쿠팡 파트너스, 네이버 쇼핑 커넥트, 올리브영 쇼핑 큐레이터 등 "
+    "에디션 픽은 쿠팡 파트너스, 네이버 쇼핑 커넥트, 올리브영 쇼핑 큐레이터 등 "
     "제휴 마케팅 활동의 일환으로, 링크를 통한 구매 시 일정액의 수수료를 제공받을 수 있습니다."
 )
 
@@ -205,39 +189,6 @@ def is_meaningful_point(text):
     return True
 
 
-def has_testimonial_support(product):
-    for recommendation in product.get("recommendations") or []:
-        if is_bad_recommendation(
-            reason=recommendation.get("reason"),
-            evidence=recommendation.get("evidence"),
-            pros=recommendation.get("pros"),
-        ):
-            continue
-        pros = recommendation.get("pros") or []
-        if any(
-            is_meaningful_point(point)
-            and len(str(point).strip()) >= 6
-            and not is_simple_outfit_or_purchase_fact(point)
-            for point in pros
-        ):
-            return True
-
-        for value in (recommendation.get("reason"), recommendation.get("evidence")):
-            text = clean_evidence_text(value)
-            if (
-                len(text) >= 18
-                and is_meaningful_point(text)
-                and not is_simple_outfit_or_purchase_fact(text)
-                and not HOLLOW_COPY_REGEX.search(text)
-                and not any(
-                    phrase in text
-                    for phrase in ("추천합니다", "추천해요", "적합합니다", "적합해요", "추천드려요")
-                )
-            ):
-                return True
-    return False
-
-
 def has_valid_brand_and_model(product):
     brand = str(product.get("brand") or "").strip()
     model = str(product.get("model") or "").strip()
@@ -255,7 +206,7 @@ def has_valid_brand_and_model(product):
 def is_auto_approvable_product(product, recommendations=None):
     """식별 점수 80점 이상 + 브랜드/모델명 완비 + 유효 리뷰 근거 보유 여부 판별."""
     try:
-        score = float(product.get("identity_score") or product.get("identification_score") or 0)
+        score = float(product.get("identification_score") or 0)
     except (TypeError, ValueError):
         score = 0
     if score < AUTO_APPROVE_MIN_SCORE:
@@ -281,9 +232,7 @@ def passes_quality_gate(product):
         return False
 
     channel_count = int(product.get("_channel_count") or 0)
-    raw_score = product.get("identity_score")
-    if raw_score is None:
-        raw_score = product.get("identification_score")
+    raw_score = product.get("identification_score")
     if raw_score is not None and str(raw_score).strip() != "":
         try:
             id_score = float(raw_score)
@@ -302,60 +251,8 @@ def _has_trusted_creator(product):
     return False
 
 
-def evaluate_review_sentiment(product):
-    """혹평·비추천·단점 과다 상품을 걸러내고 진성 추천 표현을 가산점화."""
-    recs = product.get("recommendations") or []
-    summary = product.get("_summary") or {}
-    pros_cnt = len(summary.get("all_pros") or [])
-    cons_cnt = len(summary.get("all_cons") or [])
-
-    neg_review_cnt = 0
-    neg_keyword_hits = 0
-    pos_keyword_hits = 0
-
-    for r in recs:
-        ev = clean_evidence_text(r.get("evidence"))
-        reason = str(r.get("reason") or "").strip()
-        joined = f"{ev} {reason}"
-        neg_matches = sum(1 for pat in NEGATIVE_REVIEW_PATTERNS if pat in joined)
-        if neg_matches > 0:
-            neg_review_cnt += 1
-            neg_keyword_hits += neg_matches
-        pos_matches = sum(1 for pat in POSITIVE_RECOMMEND_PATTERNS if pat in joined)
-        pos_keyword_hits += pos_matches
-
-    for p_text, _ in (summary.get("all_pros") or []):
-        if any(pat in str(p_text) for pat in POSITIVE_RECOMMEND_PATTERNS):
-            pos_keyword_hits += 1
-
-    sentiment_delta = 0
-
-    # 1. 혹평·비추천 문맥 강하게 감점
-    if neg_review_cnt > 0:
-        sentiment_delta -= (neg_review_cnt * 45) + (neg_keyword_hits * 15)
-
-    # 2. 단점이 장점보다 많은 호불호·결함 이슈 제품 감점
-    if cons_cnt > pros_cnt:
-        sentiment_delta -= (cons_cnt - pros_cnt) * 18
-    if pros_cnt == 0 and cons_cnt >= 1:
-        sentiment_delta -= 40
-
-    # 3. 긍정 추천 표현 및 장점 우위 가산점
-    sentiment_delta += min(pos_keyword_hits * 8, 28)
-    if pros_cnt >= 3 and pros_cnt > cons_cnt and neg_review_cnt == 0:
-        sentiment_delta += 12
-
-    is_positive_ok = (neg_review_cnt == 0) and (pros_cnt >= cons_cnt) and (pros_cnt >= 1 or pos_keyword_hits >= 1)
-    return sentiment_delta, is_positive_ok
-
-
-def is_positively_recommended(product):
-    _, is_positive_ok = evaluate_review_sentiment(product)
-    return is_positive_ok
-
-
 def compute_curation_score(product):
-    """내돈내산 최우선 · 혹평/유료광고 감점 · 진성 추천템 우대 큐레이션 점수."""
+    """내돈내산 최우선 · 유료광고 캠페인 후순위 · 리뷰 깊이 반영 큐레이션 점수."""
     recs = product.get("recommendations") or []
     channel_count = int(product.get("_channel_count") or 0)
     rec_count = len(recs)
@@ -381,25 +278,21 @@ def compute_curation_score(product):
 
     # 대표 신뢰 크리에이터(잇섭 등) 무광고 리뷰 가산점
     if ad_cnt == 0 and _has_trusted_creator(product):
-        score += 18
+        score += 22
 
     # 3. 리뷰 깊이 및 원문 근거 보너스
     if any(is_single_product_video(product, r) for r in recs):
-        score += 8
+        score += 10
 
     pros_cnt = len(summary.get("all_pros") or [])
     cons_cnt = len(summary.get("all_cons") or [])
     if pros_cnt >= 1 and cons_cnt >= 1:
-        score += 6
+        score += 8
     elif (pros_cnt + cons_cnt) >= 2:
-        score += 3
+        score += 4
 
     if any(len(clean_evidence_text(r.get("evidence"))) >= 15 for r in recs):
         score += 5
-
-    # 4. 리뷰 긍·부정 감성 및 장단점 균형 반영
-    sentiment_delta, _ = evaluate_review_sentiment(product)
-    score += sentiment_delta
 
     return score
 
@@ -498,10 +391,6 @@ def score_product_search(product, query):
         str(product.get("category") or ""),
         " ".join(
             str((r.get("channel") or {}).get("channel_name") or "")
-            for r in (product.get("recommendations") or [])
-        ),
-        " ".join(
-            str((r.get("video") or {}).get("title") or "")
             for r in (product.get("recommendations") or [])
         ),
     ]).lower()
